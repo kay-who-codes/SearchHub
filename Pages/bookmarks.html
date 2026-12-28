@@ -1,0 +1,937 @@
+<style>
+
+.page-header {
+    margin-bottom: 28px;
+}
+ 
+.page-header .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 6px;
+}
+ 
+.page-header h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 2rem;
+    letter-spacing: -0.01em;
+}
+ 
+.page-header p {
+    color: var(--text-dim);
+    font-size: 0.92rem;
+    margin-top: 4px;
+}
+ 
+.bookmarks-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+ 
+.bookmarks-search {
+    flex: 1;
+    min-width: 200px;
+}
+ 
+.bookmarks-search input {
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.15s;
+}
+ 
+.bookmarks-search input:focus {
+    border-color: var(--accent);
+}
+ 
+.bookmarks-search input::placeholder {
+    color: var(--text-faint);
+}
+ 
+.bookmarks-toolbar-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+ 
+.density-btn,
+.page-toggle-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-dim);
+    cursor: pointer;
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+}
+ 
+.density-btn:hover,
+.page-toggle-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+}
+ 
+.density-btn.active,
+.page-toggle-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+ 
+.page-toggle-wrapper {
+    position: relative;
+    display: inline-flex;
+}
+ 
+.page-toggle-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 150px;
+    z-index: 20;
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.35);
+}
+ 
+.page-toggle-menu.hidden {
+    display: none;
+}
+ 
+.page-toggle-option {
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--text-dim);
+    cursor: pointer;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s, color 0.15s;
+}
+ 
+.page-toggle-option:hover {
+    background: var(--accent-soft);
+    color: var(--text);
+}
+ 
+.page-toggle-option.active {
+    color: var(--accent);
+}
+ 
+.bookmarks-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    transition: gap 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+ 
+.bookmarks-container.dense {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+}
+ 
+.bookmarks-container.dense .bookmark-category {
+    padding: 14px 16px;
+    border-radius: 8px;
+}
+ 
+.bookmarks-container.dense .category-header {
+    font-size: 0.68rem;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+}
+ 
+.bookmarks-container.dense .bookmark-list {
+    gap: 1px;
+}
+ 
+.bookmarks-container.dense .bookmark-item {
+    font-size: 0.82rem;
+    padding: 3px 0;
+}
+ 
+.bookmarks-container.dense .show-more-btn {
+    font-size: 0.68rem;
+    margin-top: 6px;
+}
+ 
+/* Smooth transitions for density change */
+.bookmark-category {
+    background-color: var(--cat-bg, var(--surface));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: padding 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                border-radius 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.25s ease,
+                border-color 0.25s ease,
+                transform 0.25s ease,
+                background-color 0.25s ease;
+}
+ 
+.bookmark-category::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--cat-color, var(--accent));
+    opacity: 0.7;
+}
+ 
+.bookmark-category:hover {
+    border-color: var(--cat-color, var(--accent));
+    box-shadow: 0 0 24px -6px var(--cat-glow, transparent);
+    transform: translateY(-2px);
+}
+ 
+.bookmark-category.hidden {
+    display: none;
+}
+ 
+.category-header {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 500;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--cat-color, var(--text));
+    transition: font-size 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                margin-bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                padding-bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    text-shadow: 0 0 12px var(--cat-glow, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+ 
+.category-header .header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+ 
+.category-icon {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    background-color: var(--cat-color, var(--accent));
+    -webkit-mask-image: var(--icon-url);
+    mask-image: var(--icon-url);
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+ 
+.bookmarks-container.dense .category-icon {
+    width: 13px;
+    height: 13px;
+}
+ 
+.category-header .page-tag {
+    font-size: 0.62em;
+    opacity: 0.6;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    font-weight: 400;
+}
+ 
+.bookmark-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: gap 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+ 
+.bookmark-item {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.9rem;
+    padding: 0;
+    transition: color 0.15s, transform 0.15s, text-shadow 0.15s,
+                font-size 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    display: block;
+}
+ 
+.bookmark-item:hover {
+    color: var(--cat-color, var(--accent2));
+    transform: translateX(3px);
+    text-shadow: 0 0 8px var(--cat-glow, transparent);
+}
+ 
+.bookmark-item.hidden {
+    display: none;
+}
+ 
+.bookmark-item.overflow-item {
+    display: none;
+}
+ 
+.bookmark-item.overflow-item.expanded {
+    display: block;
+}
+ 
+.show-more-btn {
+    background: none;
+    border: none;
+    color: var(--cat-color, var(--accent));
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 8px 0 0 0;
+    text-align: left;
+    opacity: 0.85;
+    transition: opacity 0.15s;
+}
+ 
+.show-more-btn:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+ 
+.show-more-btn.hidden {
+    display: none;
+}
+ 
+.no-results {
+    text-align: center;
+    color: var(--text-faint);
+    padding: 48px 20px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    display: none;
+}
+ 
+.no-results.show {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+ 
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+ 
+/* Entrance animation for category cards */
+.bookmark-category {
+    animation: cardIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+ 
+@keyframes cardIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+ 
+@media (max-width: 600px) {
+    .bookmarks-container {
+        grid-template-columns: 1fr;
+    }
+
+    .page-toggle-menu {
+        left: 0;
+        right: auto;
+    }
+}
+
+</style>
+ 
+<div class="page-header">
+    <span class="eyebrow">01</span>
+    <h1 id="bookmarks-page-title">Everyday Sites</h1>
+    <p id="bookmarks-page-subtitle">Quick access to your favorite sites.</p>
+</div>
+ 
+<div class="bookmarks-toolbar">
+    <div class="bookmarks-search">
+        <input type="text" id="bookmarks-search-input" placeholder="Search bookmarks...">
+    </div>
+    <div class="bookmarks-toolbar-buttons">
+        <div class="page-toggle-wrapper">
+            <button class="page-toggle-btn" id="page-toggle" title="Switch bookmark page">
+                <span id="page-toggle-label">🥇</span>
+            </button>
+            <div class="page-toggle-menu hidden" id="page-toggle-menu">
+                <button class="page-toggle-option" data-page="primary">🥇 Everyday Sites</button>
+                <button class="page-toggle-option" data-page="secondary">🥈 Secondary</button>
+                <button class="page-toggle-option" data-page="appdev">📟 App Dev</button>
+                <button class="page-toggle-option" data-page="gaming">👾 Gaming</button>
+                <button class="page-toggle-option" data-page="socialise">🤝 Socialise</button>
+                <button class="page-toggle-option" data-page="creative">🎨 Creative</button>
+            </div>
+        </div>
+        <button class="density-btn" id="density-toggle" title="Toggle compact view">
+            <i class="fas fa-grip-lines"></i>
+            <span id="density-label">Compact</span>
+        </button>
+    </div>
+</div>
+ 
+<div class="bookmarks-container" id="bookmarks-container"></div>
+ 
+<div class="no-results" id="no-results">
+    No bookmarks found matching your search.
+</div>
+ 
+<script src="./category-colors.js"></script>
+<script>
+(function () {
+
+    //  🥇  Primary Page
+                    // Bookmarks data
+    const bookmarksPrimary = [
+        {"name":"🔴 YouTube","url":"https://www.youtube.com/","category":"Entertainment","tags":["Entertainment","Learning","Video"]},
+        {"name":"🟢 Spotify","url":"https://open.spotify.com/","category":"Entertainment","tags":["Entertainment","Learning","Podcast","Music"]},
+        {"name":"🟥 Todoist","url":"https://app.todoist.com/app/filters-labels","category":"Prudence","tags":["Prudence","Planning"]},
+        {"name":"📅 Calendar","url":"https://calendar.google.com/calendar/u/0/r","category":"Prudence","tags":["Prudence","Planning"]},
+        {"name":"🟦 Habitify","url":"https://app.habitify.me/journal/all-habits","category":"Prudence","tags":["Prudence","Planning"]},
+        {"name":"🟢 WhatsApp","url":"https://web.whatsapp.com/","category":"Communication","tags":["Messaging","Chat","Mobile"]},
+        {"name":"🔵 Telegram","url":"https://web.telegram.org/","category":"Communication","tags":["Messaging","Chat","Mobile","Encrypted"]},
+        {"name":"💬 Message Template Hub","url":"https://kay-who-codes.github.io/Message-Template-Hub/","category":"Communication","tags":["Messaging","Chat"]},
+        {"name":"⚪ ChatGPT","url":"https://chat.openai.com","category":"AI Chat","tags":["ai","chatbot","assistant","openai"]},
+        {"name":"🟠 Claude","url":"https://claude.ai","category":"AI Chat","tags":["ai","chatbot","assistant","anthropic"]},
+        {"name":"🟣 DeepSeek","url":"https://chat.deepseek.com","category":"AI Chat","tags":["ai","chatbot","assistant","deepseek"]},
+        {"name":"💳 Nationwide","url":"https://www.nationwide.co.uk/","category":"Money","tags":["money","fiat"]},
+        {"name":"🟢 eToro Watchlist","url":"https://www.etoro.com/watchlists","category":"Money","tags":["Learning","money","investing","fiat"]},
+        {"name":"🔵 Trading 212","url":"https://www.trading212.com/","category":"Money","tags":["Learning","money","investing","fiat"]},
+        {"name":"🐈‍⬛ GitHub","url":"https://github.com","category":"Programming","tags":["development","code","repository","version control","git"]},
+        {"name":"🗃️ GitHub Repos","url":"https://github.com/kay-who-codes?tab=repositories","category":"Programming","tags":["development","code","repository","version control","git"]},
+        {"name":"👕 Vinted Listings","url":"https://www.vinted.co.uk/member/281798268","category":"Profiteering","tags":["Selling","Clothes","Profiteering"]},
+        {"name":"🖌️ Canva","url":"https://www.canva.com","category":"Creative","tags":["design","graphics","art"]},
+        {"name":"🎼 Suno","url":"https://suno.com/labs/genre-wheel","category":"Creative","tags":["AI","programming","code","music"]},
+        {"name":"📁 Google Drive","url":"https://drive.google.com/","category":"Cloud Storage","tags":["Free: 15GB","Integration","Docs","Photos"]},
+        {"name":"📦 OneDrive","url":"https://onedrive.live.com/","category":"Cloud Storage","tags":["Free: 5GB","Microsoft","Office","Windows"]},
+        {"name":"🌐 Mega","url":"https://mega.nz/","category":"Cloud Storage","tags":["Free: 20GB","Encrypted","Privacy","NZ"]},
+        {"name":"🐳 Amazon","url":"https://www.amazon.co.uk/","category":"Shopping","tags":["shopping"]},
+        {"name":"👾 Loaded","url":"http://loaded.com/","category":"Shopping","tags":["shopping","gaming"]},
+        {"name":"🏷️ Is There Any Deal","url":"https://isthereanydeal.com/deals/#filter:N4Iglgdg6ghmAuAbMBneIBc8BOBXApgL5A==","category":"Shopping","tags":["shopping","gaming"]},
+        {"name":"🪪 Business Card","url":"https://kay-who-codes.github.io/Business-Card/","category":"Social","tags":["ID","Profile","Wallet"]},
+        {"name":"⚫ X","url":"https://x.com","category":"Social","tags":["social","microblogging","news"]},
+        {"name":"🟠 Reddit","url":"https://www.reddit.com","category":"Social","tags":["social","community","forums","discussion"]},
+        {"name":"📊 Steam DB","url":"https://steamdb.info/","category":"Gaming","tags":["gaming","learning","statistics"]},
+        {"name":"♟️ Lichess","url":"http://lichess.org/","category":"Gaming","tags":["gaming","strategy","multiplayer"]},
+        {"name":"🎮 Game Library","url":"https://github.com/kay-who-codes/Game-Library","category":"Gaming","tags":["gaming","collection","tracker","web app"]},
+        {"name":"🔠 Dictionary","url":"https://www.thefreedictionary.com/","category":"Words","tags":["Learning","words","writing","lyricism","music"]},
+        {"name":"🆎 Thesaurus","url":"https://www.thefreedictionary.com/","category":"Words","tags":["Learning","words","writing","lyricism","music"]},
+        {"name":"📘 Google Play Books","url":"https://play.google.com/books","category":"Reading","tags":["Learning","reading","books"]},
+        {"name":"📙 Substack","url":"https://substack.com/","category":"Reading","tags":["Learning","reading","writing","articles","blogs"]},
+        {"name":"🎓 Google Scholar","url":"https://scholar.google.com","category":"Reading","tags":["Learning","academic","research","papers","journals"]},
+        {"name":"🦉 Duolingo","url":"https://www.duolingo.com/","category":"Language Learning","tags":["Free","Spanish","Greek","Gamified","Mobile"]}
+    ];
+
+    const bookmarksSecondary = [
+        {"name":"🟩 E. Matrix","url":"https://kay-who-codes.github.io/E-Matrix/","category":"Prudence","tags":["to-do","tasks","Planning"]},
+        {"name":"🔍 Finviz","url":"https://finviz.com","category":"Money","tags":["Learning","money","investing","stocks","screener","charts"]},
+        {"name":"📈 Seeking Alpha","url":"https://seekingalpha.com/sectors","category":"Money","tags":["Learning","money","investing","stocks","analysis","articles"]},
+        {"name":"🔴 Google Gemini","url":"https://gemini.google.com","category":"AI Chat","tags":["ai","chatbot","assistant","google"]},
+        {"name":"🔵 Microsoft Copilot","url":"https://copilot.microsoft.com","category":"AI Chat","tags":["ai","chatbot","assistant","microsoft","bing"]},
+        {"name":"⚫ Grok","url":"https://grok.x.ai","category":"AI Chat","tags":["ai","chatbot","xai","assistant"]},
+        {"name":"🟣 Lumo","url":"https://lumo.proton.me/u/0/","category":"AI Chat","tags":["ai","chatbot","private","assistant"]},
+        {"name":"🟠 Mistral Chat","url":"https://chat.mistral.ai","category":"AI Chat","tags":["ai","chatbot","open-source","france"]},
+        {"name":"🟢 Pi AI","url":"https://pi.ai","category":"AI Chat","tags":["ai","chatbot","friendly","assistant"]},
+        {"name":"🟣 Poe","url":"https://poe.com","category":"AI Chat","tags":["ai","chatbot","multi-model","assistant"]},
+        {"name":"⚫ Perplexity AI","url":"https://perplexity.ai","category":"AI Chat","tags":["ai","chatbot","search","assistant"]},
+        {"name":"🔘 HuggingChat","url":"https://huggingface.co/chat","category":"AI Chat","tags":["ai","chatbot","open-source","assistant"]},
+        {"name":"🟠 Rumble","url":"https://rumble.com/","category":"Entertainment","tags":["Entertainment","Learning","Podcast"]},
+        {"name":"🟣 Odysee","url":"https://odysee.com/","category":"Entertainment","tags":["Entertainment","Learning","Podcast"]},
+        {"name":"🤳 TikTok","url":"https://www.tiktok.com/","category":"Entertainment","tags":["Entertainment","Learning","Podcast"]},
+        {"name":"⌛ Screensaver Hub","url":"https://github.com/kay-who-codes/Screensaver-Hub","category":"Entertainment","tags":["Entertainment","AFK","Idle"]},
+        {"name":"📚 Internet Archive","url":"https://archive.org","category":"Reading","tags":["Learning","reading","books","digital library","historical"]},
+        {"name":"🔬 PubMed","url":"https://pubmed.ncbi.nlm.nih.gov","category":"Reading","tags":["Learning","medical","research","papers","science"]},
+        {"name":"📖 Project Gutenberg","url":"https://www.gutenberg.org","category":"Reading","tags":["Learning","reading","books","classics","free ebooks"]},
+        {"name":"🍎 iCloud","url":"https://www.icloud.com/","category":"Cloud Storage","tags":["Apple","Photos","Backup"]},
+        {"name":"📎 Dropbox","url":"https://www.dropbox.com/","category":"Cloud Storage","tags":["Backup","Business"]},
+        {"name":"📦 Box","url":"https://www.box.com/","category":"Cloud Storage","tags":["Business","Enterprise","Collaboration"]},
+        {"name":"🔬 LexSearch","url":"https://kay-who-codes.github.io/LexSearch/","category":"UK Legal Resources","tags":["legal","statutes","acts","search","primary legislation","government"]},
+        {"name":"⚖️ Legislation.gov.uk","url":"https://www.legislation.gov.uk","category":"UK Legal Resources","tags":["legal","statutes","acts","primary legislation","government"]},
+        {"name":"📜 BAILII","url":"https://www.bailii.org","category":"UK Legal Resources","tags":["legal","case law","judgments","courts","tribunals"]},
+        {"name":"🟣 Yahoo Finance - Trending","url":"https://uk.finance.yahoo.com/markets/stocks/trending/","category":"Money","tags":["Learning","money","investing","fiat"]},
+        {"name":"📈 TradingView","url":"https://www.tradingview.com","category":"Money","tags":["Learning","money","investing","charts","technical analysis","stocks"]},
+        {"name":"🧱 Simply Wall St","url":"https://simplywall.st","category":"Money","tags":["Learning","money","investing","stocks","analysis","visualization"]},
+        {"name":"☁️ pCloud","url":"https://www.pcloud.com/","category":"Cloud Storage","tags":["Free: 10GB","Encryption","Lifetime Plans","Privacy"]},
+        {"name":"💬 Message Template Hub","url":"https://github.com/kay-who-codes/Message-Template-Hub/tree/main","category":"Social","tags":["social","copybank"]},
+        {"name":"🛒 eBay","url":"http://www.ebay.co.uk/","category":"Shopping","tags":["shopping"]},
+        {"name":"🏠 Facebook Marketplace","url":"http://facebook.com/marketplace","category":"Shopping","tags":["shopping","Secondhand"]},
+        {"name":"🔥 Hot UK Deals","url":"http://hotukdeals.com/","category":"Shopping","tags":["shopping"]},
+        {"name":"👗 Vinted","url":"https://www.vinted.co.uk","category":"Shopping","tags":["shopping","Secondhand","clothing","fashion"]},
+        {"name":"🍕 Just Eat","url":"https://www.just-eat.co.uk/","category":"Shopping","tags":["shopping","fast food","food","takeaway"]},
+        {"name":"🇬🇷 Greek / Latin Etymology Quiz","url":"https://kay-who-codes.github.io/Greek-Quiz/","category":"Language Learning","tags":["Learning","words","writing","etymology","music"]},
+        {"name":"🇬🇷 Learn Greek Online","url":"https://www.learngreekonline.com/","category":"Language Learning","tags":["Free/Paid","Greek","Lessons","Grammar"]},
+        {"name":"🇬🇷 Kypros.org","url":"https://www.kypros.org/LearnGreek/","category":"Language Learning","tags":["Free","Greek","Lessons","Audio"]},
+        {"name":"📚 Anki","url":"https://apps.ankiweb.net/","category":"Language Learning","tags":["Free","Spanish","Greek","Flashcards","SRS"]},
+        {"name":"📰 News in Slow Spanish","url":"https://www.newsinslowspanish.com/","category":"Language Learning","tags":["Paid","Spanish","News","Listening"]},
+        {"name":"✍️ Medium","url":"https://medium.com","category":"Reading","tags":["Learning","reading","articles","blogs","writing"]},
+        {"name":"🔢 Serendipitous Scriptures","url":"https://github.com/kay-who-codes/Serendipitous-Scriptures","category":"Reading","tags":["Bible","reading","books","classics","numerology","gematria"]},
+        {"name":"✈️ Skyscanner","url":"https://www.skyscanner.net/","category":"Travel","tags":["Travel","Flights","Hotels","Car Hire"]},
+        {"name":"🏨 Booking.com","url":"https://www.booking.com/","category":"Travel","tags":["Travel","Hotels","Accommodation"]},
+        {"name":"✈️ Kayak","url":"https://www.kayak.com/","category":"Travel","tags":["Travel","Flights","Hotels","Car Hire"]},
+        {"name":"🏨 Airbnb","url":"https://www.airbnb.com/","category":"Travel","tags":["Travel","Accommodation","Vacation Rentals"]},
+        {"name":"📉 Google Trends","url":"https://trends.google.co.uk/trends/?geo=GB","category":"Learning","tags":["Search Engine","Trends"]},
+        {"name":"📜 Esoteric Archives","url":"https://www.esotericarchives.com/index.html","category":"Reading","tags":["Text","Scripture"]},
+        {"name":"📃 Sacred Texts","url":"https://sacred-texts.com/","category":"Reading","tags":["Text","Scripture"]},
+        {"name":"🃏 AnkiApp Flashcards","url":"https://web.algoapp.ai/home","category":"Learning","tags":["Words","Vocabulary","Flashcards"]},
+        {"name":"🐳 Google nGram Viewer","url":"https://books.google.com/ngrams/graph?content=&year_start=1800&year_end=2019&corpus=en-GB-2019&smoothing=1","category":"Learning","tags":["Trends","Books","Writing"]},
+        {"name":"📋 Judiciary UK","url":"https://www.judiciary.uk","category":"UK Legal Resources","tags":["legal","courts","judgments","sentencing","guidance"]},
+        {"name":"⚖️ UK Supreme Court","url":"https://www.supremecourt.uk","category":"UK Legal Resources","tags":["legal","case law","judgments","courts","appeals"]},
+        {"name":"📰 Wikipedia","url":"https://wikipedia.org","category":"General","tags":["reference","wiki"]},
+        {"name":"🛑 Stop Look Think","url":"https://stoplookthink.com/","category":"Entertainment","tags":["Videos","Truth","Documentaries"]},
+        {"name":"🧑‍🎓 Daily Archive","url":"https://www.thefreedictionary.com/_/archive.htm","category":"Learning","tags":["Facts","Information","Random"]},
+        {"name":"📝 Google Notebook","url":"https://notebook.google.com/","category":"AI","tags":["AI","Creative","Learning"]},
+        {"name":"🇬🇷 Greek Bible","url":"https://greekbible.com/","category":"Reading","tags":["Learning","Language","Theology","Religion"]}
+    ];
+
+    const bookmarksAppdev = [
+        {"name":"❌ Redact Restore","url":"https://kay-who-codes.github.io/Redact-Restore/","category":"Programming","tags":["app development","AI prompting"]},
+        {"name":"⭐ App Iconator","url":"https://kay-who-codes.github.io/App-Iconator/","category":"Programming","tags":["app development","AI prompting"]},
+        {"name":"🖊️ CodePen","url":"https://codepen.io","category":"Programming","tags":["development","frontend","playground"]},
+        {"name":"⬜ SVGHub","url":"https://github.com/kay-who-codes/SVGHub","category":"Programming","tags":["development","assets","repository"]},
+        {"name":"🔧 SearchHub Backend","url":"https://github.com/kay-who-codes/SearchHub/tree/v2","category":"Programming","tags":["development","code","backend","repository"]},
+        {"name":"➕ SearchHub Bookmarks Editor","url":"https://kay-who-codes.github.io/SearchHub-Bookmarks-Editor/","category":"Programming","tags":["development","code","backend","repository"]},
+        {"name":"📟 Dev","url":"https://dev.to/","category":"Programming","tags":["App development","Learning","Creative"]}
+    ];
+
+    const bookmarksGaming = [
+        {"name":"🥕 Kay's Games","url":"https://kay-who-codes.github.io/Kay-Games/","category":"Gaming","tags":["Library","Homemade"]},
+        {"name":"🃏 Ultimate Drinking Cards","url":"https://kay-who-codes.github.io/Ultimate-Drinking-Cards/","category":"Gaming","tags":["Multiplayer","Party","Drinking Game","Homemade"]},
+        {"name":"🎲 Board Game Arena","url":"https://boardgamearena.com","category":"Gaming","tags":["gaming","Board Games","multiplayer"]},
+        {"name":"✏️ Skribbl.io","url":"https://Skribbl.io","category":"Gaming","tags":["gaming","Drawing","multiplayer"]},
+        {"name":"🕹️ 50 Games Like","url":"https://www.50gameslike.com/","category":"Gaming","tags":["Recommendations","Gaming","Discover"]},
+        {"name":"🐸 Gamebois & Gals Game Library","url":"https://kay-who-codes.github.io/Gamebois-n-Gals-Game-Library/","category":"Gaming","tags":["Library","Homemade"]}
+    ];
+
+    const bookmarksSocialise = [
+        {"name":"🔷 Telegram","url":"https://web.telegram.org/","category":"Communication","tags":["Messaging","Chat","Secure"]},
+        {"name":"🟥 Gmail","url":"https://mail.google.com/","category":"Communication","tags":["Email","Work","Personal"]},
+        {"name":"🔵 Facebook Messages","url":"https://www.facebook.com/messages/","category":"Communication","tags":["Messaging","Chat","Social"]},
+        {"name":"🟣 Discord","url":"https://discord.com/app","category":"Communication","tags":["Messaging","Gaming","Voice Chat","Community"]},
+        {"name":"🟦 Outlook","url":"https://outlook.live.com/","category":"Communication","tags":["Email","Work","Calendar"]},
+        {"name":"👄 Yapping","url":"https://yapping.me/","category":"Communication","tags":["Social","Talk","Mic"]},
+        {"name":"🔵 LinkedIn","url":"https://www.linkedin.com","category":"Social","tags":["social","professional","networking","jobs"]},
+        {"name":"🟣 Discord","url":"https://discord.com","category":"Social","tags":["social","chat","community","voice"]},
+        {"name":"🟢 Mastodon","url":"https://mastodon.social","category":"Social","tags":["social","microblogging","decentralized"]},
+        {"name":"🟤 Instagram","url":"https://www.instagram.com","category":"Social","tags":["social","photo","video"]},
+        {"name":"🎟️ Eventbrite","url":"https://www.eventbrite.com","category":"Social","tags":["social","events","tickets"]},
+        {"name":"🤝 Meetup","url":"https://www.meetup.com","category":"Social","tags":["social","events","community"]},
+        {"name":"🩷 Play Game","url":"file:///H:/K%20Files/Play%20Game%20-%20Official/index.html","category":"Social","tags":["social","practice","flashcards"]}
+    ];
+
+    const bookmarksCreative = [
+        {"name":"✍️ LyricPad","url":"https://kay-who-codes.github.io/LyricPad/","category":"Creative","tags":["lyrics","music"]},
+        {"name":"🎤 Rhymezone","url":"https://www.rhymezone.com/","category":"Words","tags":["Learning","words","writing","lyricism","music"]},
+        {"name":"🍑 FL Studio Technique DB","url":"https://kay-who-codes.github.io/FL-Studio-Techniques-Database/","category":"Creative","tags":["music","shortcuts","tips"]},
+        {"name":"✅ Song Release Checklist","url":"https://kay-who-codes.github.io/Song-Release-Checklist/","category":"Creative","tags":["music","list","professional"]},
+        {"name":"✏️ Typebox","url":"https://kay-who-codes.github.io/Type-Box/","category":"Creative","tags":["write","text","notepad"]},
+        {"name":"📀 Music Showcase","url":"https://github.com/kay-who-codes/Music-Showcase","category":"Creative","tags":["music","comedy","hub","rap"]},
+        {"name":"🎨 'Art' Gallery","url":"https://kay-who-codes.github.io/Picture-Gallery/","category":"Creative","tags":["art","display","drawings","pictures"]},
+        {"name":"🤖 AppMake-Prompter","url":"https://kay-who-codes.github.io/AppMake-Prompter/","category":"Creative","tags":["AI","programming","code"]},
+        {"name":"✒️ The SVG","url":"https://thesvg.org/","category":"Creative","tags":["Resource","Free","Assets","Development"]}
+    ];
+
+    const PAGE_DATA = {
+        primary: bookmarksPrimary,
+        secondary: bookmarksSecondary,
+        appdev: bookmarksAppdev,
+        gaming: bookmarksGaming,
+        socialise: bookmarksSocialise,
+        creative: bookmarksCreative
+    };
+
+    const PAGE_LABELS = {
+        primary: { title: "Everyday Sites", subtitle: "Quick access to your favorite sites.", toggleShows: "🥇" },
+        secondary: { title: "Secondary Bookmarks", subtitle: "Quick access to your favorite sites.", toggleShows: "🥈" },
+        appdev: { title: "App Dev", subtitle: "Sites dedicated to app development.", toggleShows: "📟" },
+        gaming: { title: "Gaming", subtitle: "Links for games n stuff", toggleShows: "👾" },
+        socialise: { title: "Socialise", subtitle: "Social pages", toggleShows: "🤝" },
+        creative: { title: "Creative", subtitle: "Creative pages", toggleShows: "🎨" }
+    };
+
+    // Single source of truth for page emoji, used by both the toggle menu
+    // and the per-result page tags shown in search results.
+    function emojiForPage(page) {
+        return (PAGE_LABELS[page] && PAGE_LABELS[page].toggleShows) || '';
+    }
+
+
+const VISIBLE_LIMIT_NORMAL = 8;
+const VISIBLE_LIMIT_DENSE = 3;
+function getVisibleLimit() {
+    return bookmarksContainer.classList.contains('dense') ? VISIBLE_LIMIT_DENSE : VISIBLE_LIMIT_NORMAL;
+}
+ 
+    // Unique color per category (hue-based, used for accent + glow)
+    const categoryColors = window.searchHubCategoryColors;
+
+        // Category name -> icon (raw SVG from GitHub, recoloured per-category via CSS mask).
+    // Icons are plain white/monochrome outline SVGs; since we mask instead of
+    // filtering, their original fill colour doesn't matter.
+    const ICON_BASE = 'https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/';
+    const categoryIcons = {
+        'Creative': 'palette.svg',
+        'Social': 'users.svg',
+        'Prudence': 'check-check.svg',
+        'Money': 'chart-spline.svg',
+        'Shopping': 'shopping-cart.svg',
+        'Entertainment': 'clapperboard.svg',
+        'Reading': 'book-open.svg',
+        'UK Legal Resources': 'graduation-cap.svg',
+        'AI Chat': 'sparkle.svg',
+        'Cloud Storage': 'cloud.svg',
+        'Language Learning': 'file-text.svg',
+        'Gaming': 'gamepad-2.svg',
+        'Travel': 'plane.svg',
+        'Communication': 'speech.svg',
+        'Words': 'type.svg',
+        'Profiteering': 'dollar-sign.svg',
+        'Programming': 'code.svg',
+    };
+    const DEFAULT_ICON = 'bookmark.svg';
+ 
+    function iconUrlForCategory(category) {
+        const file = categoryIcons[category] || DEFAULT_ICON;
+        return `url("${ICON_BASE}${file}")`;
+    }
+ 
+    function hexToRgba(hex, alpha) {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+ 
+    const bookmarksContainer = document.getElementById('bookmarks-container');
+    const bookmarksSearchInput = document.getElementById('bookmarks-search-input');
+    const noResults = document.getElementById('no-results');
+    const pageToggle = document.getElementById('page-toggle');
+    const pageToggleMenu = document.getElementById('page-toggle-menu');
+    const pageToggleLabel = document.getElementById('page-toggle-label');
+    const pageTitleEl = document.getElementById('bookmarks-page-title');
+    const pageSubtitleEl = document.getElementById('bookmarks-page-subtitle');
+ 
+    let currentPage = 'primary';
+    let searchActive = false;
+ 
+    function groupByCategory(items) {
+        const grouped = {};
+        items.forEach(bookmark => {
+            if (!grouped[bookmark.category]) grouped[bookmark.category] = [];
+            grouped[bookmark.category].push(bookmark);
+        });
+        return grouped;
+    }
+ 
+    function buildCategoryCard(category, items, index, showPageTag) {
+        const color = categoryColors[category] || "var(--accent)";
+        const visibleLimit = getVisibleLimit();
+ 
+        const categoryCard = document.createElement('div');
+        categoryCard.className = 'bookmark-category';
+        categoryCard.dataset.category = category;
+        categoryCard.style.setProperty('--cat-color', color);
+        categoryCard.style.setProperty('--cat-glow', hexToRgba(color, 0.35));
+        categoryCard.style.setProperty('--cat-bg', hexToRgba(color, 0.07));
+        categoryCard.style.animationDelay = `${index * 30}ms`;
+ 
+        const categoryHeader = document.createElement('div');
+        categoryHeader.className = 'category-header';
+ 
+        const headerLeft = document.createElement('div');
+        headerLeft.className = 'header-left';
+ 
+        const categoryIcon = document.createElement('span');
+        categoryIcon.className = 'category-icon';
+        categoryIcon.style.setProperty('--icon-url', iconUrlForCategory(category));
+        headerLeft.appendChild(categoryIcon);
+ 
+        const headerText = document.createElement('span');
+        headerText.textContent = category;
+        headerLeft.appendChild(headerText);
+ 
+        categoryHeader.appendChild(headerLeft);
+ 
+        const bookmarkList = document.createElement('div');
+        bookmarkList.className = 'bookmark-list';
+ 
+        items.forEach((bookmark, i) => {
+            const bookmarkLink = document.createElement('a');
+            bookmarkLink.href = bookmark.url;
+            bookmarkLink.className = 'bookmark-item';
+            if (i >= visibleLimit) {
+                bookmarkLink.classList.add('overflow-item');
+            }
+            bookmarkLink.target = '_blank';
+            bookmarkLink.textContent = bookmark.name;
+            bookmarkLink.dataset.name = bookmark.name.toLowerCase();
+            bookmarkLink.dataset.tags = bookmark.tags.join(' ').toLowerCase();
+            if (showPageTag && bookmark.__page) {
+                bookmarkLink.dataset.page = bookmark.__page;
+                const tag = document.createElement('span');
+                tag.className = 'page-tag';
+                const pageEmoji = (PAGE_LABELS[bookmark.__page] && PAGE_LABELS[bookmark.__page].toggleShows) || '';
+                tag.textContent = ` (${pageEmoji})`;
+                bookmarkLink.appendChild(tag);
+            }
+            bookmarkList.appendChild(bookmarkLink);
+        });
+ 
+        categoryCard.appendChild(categoryHeader);
+        categoryCard.appendChild(bookmarkList);
+ 
+        if (items.length > visibleLimit) {
+            const moreBtn = document.createElement('button');
+            moreBtn.className = 'show-more-btn';
+            const remaining = items.length - visibleLimit;
+            moreBtn.textContent = `+ ${remaining} more`;
+            moreBtn.dataset.expanded = 'false';
+            moreBtn.addEventListener('click', () => {
+                const expanded = moreBtn.dataset.expanded === 'true';
+                const overflowItems = bookmarkList.querySelectorAll('.overflow-item');
+                overflowItems.forEach(item => item.classList.toggle('expanded', !expanded));
+                moreBtn.dataset.expanded = (!expanded).toString();
+                moreBtn.textContent = expanded ? `+ ${remaining} more` : 'Show less';
+            });
+            categoryCard.appendChild(moreBtn);
+        }
+ 
+        return categoryCard;
+    }
+ 
+    function renderBookmarks() {
+        bookmarksContainer.innerHTML = '';
+        const items = PAGE_DATA[currentPage];
+        const grouped = groupByCategory(items);
+ 
+        Object.keys(grouped).forEach((category, index) => {
+            const card = buildCategoryCard(category, grouped[category], index, false);
+            bookmarksContainer.appendChild(card);
+        });
+ 
+        noResults.classList.remove('show');
+        searchActive = false;
+    }
+ 
+    function renderSearchResults(term) {
+        bookmarksContainer.innerHTML = '';
+
+        const combined = Object.keys(PAGE_DATA).flatMap(page => PAGE_DATA[page].map(b => ({ ...b, __page: page })));
+
+        const matched = combined.filter(b =>
+            b.name.toLowerCase().includes(term) ||
+            b.category.toLowerCase().includes(term) ||
+            b.url.toLowerCase().includes(term) ||
+            b.tags.join(' ').toLowerCase().includes(term)
+        );
+
+        if (matched.length === 0) {
+            noResults.classList.add('show');
+            return;
+        }
+        noResults.classList.remove('show');
+
+        const grouped = groupByCategory(matched);
+        Object.keys(grouped).forEach((category, index) => {
+            const card = buildCategoryCard(category, grouped[category], index, true);
+            bookmarksContainer.appendChild(card);
+        });
+
+        searchActive = true;
+    }
+ 
+    function handleSearchInput(value) {
+        const term = value.toLowerCase().trim();
+        if (term === '') {
+            renderBookmarks();
+            return;
+        }
+        renderSearchResults(term);
+    }
+
+    function debounce(fn, delay) {
+        let t;
+        return (...args) => {
+            clearTimeout(t);
+            t = setTimeout(() => fn(...args), delay);
+        };
+    }
+    const debouncedSearch = debounce(handleSearchInput, 750);
+ 
+    function updateToggleMenuActiveState() {
+        const options = pageToggleMenu.querySelectorAll('.page-toggle-option');
+        options.forEach(opt => {
+            opt.classList.toggle('active', opt.dataset.page === currentPage);
+        });
+    }
+
+    // Builds the toggle-menu buttons from PAGE_DATA so a future page needs
+    // no menu-markup changes — just an entry in PAGE_DATA/PAGE_LABELS.
+    function buildToggleMenu() {
+        pageToggleMenu.innerHTML = '';
+        Object.keys(PAGE_DATA).forEach(page => {
+            const btn = document.createElement('button');
+            btn.className = 'page-toggle-option';
+            btn.dataset.page = page;
+            const label = (PAGE_LABELS[page] && PAGE_LABELS[page].title) || page;
+            btn.textContent = `${emojiForPage(page)} ${label}`;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setPage(page);
+                closeToggleMenu();
+            });
+            pageToggleMenu.appendChild(btn);
+        });
+    }
+ 
+    function closeToggleMenu() {
+        pageToggleMenu.classList.add('hidden');
+    }
+ 
+    function setPage(page) {
+        currentPage = page;
+        const labels = PAGE_LABELS[page];
+        pageTitleEl.textContent = labels.title;
+        pageSubtitleEl.textContent = labels.subtitle;
+        pageToggleLabel.textContent = labels.toggleShows;
+        updateToggleMenuActiveState();
+ 
+        // Re-apply current search (if any), otherwise render the page normally
+        const term = bookmarksSearchInput.value.toLowerCase().trim();
+        if (term === '') {
+            renderBookmarks();
+        } else {
+            renderSearchResults(term);
+        }
+    }
+ 
+    function init() {
+        const densityToggle = document.getElementById('density-toggle');
+        const densityLabel = document.getElementById('density-label');
+
+        if (localStorage.getItem('bookmarksDense') === 'true') {
+            bookmarksContainer.classList.add('dense');
+            densityToggle.classList.add('active');
+            densityLabel.textContent = 'Comfortable';
+            densityToggle.querySelector('i').className = 'fas fa-th-large';
+        }
+
+        renderBookmarks();
+        buildToggleMenu();
+        updateToggleMenuActiveState();
+
+    bookmarksSearchInput.addEventListener('input', (e) => {
+        debouncedSearch(e.target.value);
+    });
+
+    bookmarksSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const term = bookmarksSearchInput.value.trim();
+            if (term !== '') {
+                window.open(`https://search.brave.com/search?q=${encodeURIComponent(term)}`, '_blank');
+            }
+        }
+    });
+
+    pageToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = pageToggleMenu.classList.contains('hidden');
+        pageToggleMenu.classList.toggle('hidden');
+        if (willOpen) {
+            // Reset to default (right-aligned) positioning, then clamp to viewport if it overflows.
+            pageToggleMenu.style.left = '';
+            pageToggleMenu.style.right = '';
+            const rect = pageToggleMenu.getBoundingClientRect();
+            if (rect.left < 0) {
+                pageToggleMenu.style.left = '0';
+                pageToggleMenu.style.right = 'auto';
+            } else if (rect.right > window.innerWidth) {
+                pageToggleMenu.style.right = '0';
+                pageToggleMenu.style.left = 'auto';
+            }
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!pageToggleMenu.classList.contains('hidden') && !pageToggleMenu.contains(e.target) && e.target !== pageToggle) {
+            closeToggleMenu();
+        }
+    });
+ 
+        densityToggle.addEventListener('click', function () {
+            const isDense = bookmarksContainer.classList.toggle('dense');
+            this.classList.toggle('active', isDense);
+            densityLabel.textContent = isDense ? 'Comfortable' : 'Compact';
+            this.querySelector('i').className = isDense ? 'fas fa-th-large' : 'fas fa-grip-lines';
+            localStorage.setItem('bookmarksDense', isDense);
+
+            // Rebuild cards so the visible-item limit matches the new density
+            const term = bookmarksSearchInput.value.toLowerCase().trim();
+            if (term === '') {
+                renderBookmarks();
+            } else {
+                renderSearchResults(term);
+            }
+        });
+    }
+ 
+    init();
+ 
+    // Register this page's focus handler with the shell (generic hook, keyed by page id)
+    window.__pageFocus = window.__pageFocus || {};
+    window.__pageFocus.bookmarks = function () {
+        bookmarksSearchInput.focus();
+    };
+ 
+})();
+</script>

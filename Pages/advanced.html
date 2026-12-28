@@ -442,6 +442,11 @@
     @media (max-width: 380px) {
         .srch-eng-btn { flex: 1 1 100%; }
     }
+    .srch-preview { margin: 1rem 0; font-size: .85rem; overflow-wrap: anywhere; }
+    .srch-preview label { display: block; margin-top: .5rem; }
+    .srch-preview input { width: 100%; box-sizing: border-box; padding: .4rem;
+        color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; }
+    .srch-preview button { margin-top: .5rem; }
 </style>
 
 <div class="srch-eyebrow">03</div>
@@ -459,12 +464,12 @@
         </button>
     </div>
 
-    <button type="button" class="srch-adv-toggle" id="srchAdvToggle">
+    <button type="button" class="srch-adv-toggle" id="srchAdvToggle" aria-controls="srchAdvPanel" aria-expanded="false">
         <i class="fa-solid fa-chevron-down"></i>
         Advanced options
     </button>
 
-    <div class="srch-adv-panel" id="srchAdvPanel">
+    <div class="srch-adv-panel" id="srchAdvPanel" inert>
         <div class="srch-adv-inner">
             <div class="srch-adv-grid">
 
@@ -497,7 +502,7 @@
                     <label>File type</label>
                     <select id="srch_filetype">
                         <option value="">Any</option>
-                        <option value="filetype:pdf">PDF</option>
+                        <option value="filetype:pdf">Direct PDF files</option>
                         <option value="filetype:doc">DOC</option>
                         <option value="filetype:xls">XLS / XLSX</option>
                         <option value="filetype:ppt">PPT</option>
@@ -567,10 +572,22 @@
                     <label class="srch-check"><input type="checkbox" id="srch_related"> Related sites</label>
                 </div>
 
+
             </div>
         </div>
     </div>
 </div>
+
+<section class="srch-preview" aria-label="Search preview">
+    <div id="srchSupport" role="status"></div>
+    <div id="srchPreview" hidden>
+        <label for="srchPreviewQuery">Query</label>
+        <input id="srchPreviewQuery" readonly>
+        <label for="srchPreviewUrl">Destination URL</label>
+        <input id="srchPreviewUrl" readonly>
+        <button type="button" class="srch-chip" id="srchCopyUrl">Copy URL</button>
+    </div>
+</section>
 
 <div class="srch-block-label">Quick searches</div>
 <div class="srch-chips" id="srchQuickChips"></div>
@@ -613,6 +630,7 @@
     let activeEngine = localStorage.getItem('console_search_engine') || 'google';
     let history = JSON.parse(localStorage.getItem('console_search_history') || '[]');
     let advOpen = false;
+    const searchFields = document.querySelectorAll('#srchQueryInput, input[id^="srch_"], select[id^="srch_"]');
 
     function engineIconImg(eng, size) {
     if (!eng.icon) return '';
@@ -632,6 +650,7 @@
             activeEngine = eng.id;
             localStorage.setItem('console_search_engine', activeEngine);
             document.querySelectorAll('.srch-eng-btn').forEach(b => b.classList.toggle('active', b.dataset.id === activeEngine));
+            updateSearchPreview();
         });
         engWrap.appendChild(btn);
     });
@@ -654,6 +673,7 @@
             const input = document.getElementById('srchQueryInput');
             const cur = input.value.trim();
             input.value = cur ? `${cur} ${q}` : q;
+            updateSearchPreview();
             input.focus();
         });
         chipsWrap.appendChild(c);
@@ -664,13 +684,21 @@
     advToggle.addEventListener('click', () => {
         advOpen = !advOpen;
         advPanel.classList.toggle('open', advOpen);
+        advPanel.inert = !advOpen;
+        advToggle.setAttribute('aria-expanded', String(advOpen));
         advToggle.classList.toggle('open', advOpen);
     });
 
     function buildQuery() {
         const parts = [];
         const base = document.getElementById('srchQueryInput').value.trim();
-        if (base) parts.push(base);
+        if (base) {
+            const scopes = ['inurl', 'intitle', 'intext'].filter(scope =>
+                document.getElementById('srch_' + scope).checked
+            );
+            const term = /\s/.test(base) ? `"${base.replace(/^"|"$/g, '')}"` : base;
+            parts.push(...(scopes.length ? scopes.map(scope => `${scope}:${term}`) : [base]));
+        }
 
         const all = document.getElementById('srch_all').value.trim();
         if (all) parts.push(all);
@@ -693,18 +721,14 @@
         const safe = document.getElementById('srch_safe').value;
         if (safe) parts.push(safe);
 
-        if (document.getElementById('srch_inurl').checked && base) parts[0] = `inurl:${base}`;
-        if (document.getElementById('srch_intitle').checked && base) parts[0] = `intitle:${base}`;
         if (document.getElementById('srch_cache').checked && site) parts.push(`cache:${site.replace(/^site:/, '')}`);
         if (document.getElementById('srch_related').checked && site) parts.push(`related:${site.replace(/^site:/, '')}`);
 
         return parts.join(' ');
     }
 
-    function doSearch() {
+    function buildSearch() {
         const q = buildQuery();
-        if (!q.trim()) { showToast('Enter something to search'); return; }
-
         const eng = ENGINES.find(x => x.id === activeEngine) || ENGINES[0];
         const encoded = encodeURIComponent(q);
         let url = eng.url(encoded);
@@ -718,8 +742,54 @@
         const region = document.getElementById('srch_region').value;
         if (region && eng.id === 'ddg') url += `&kl=${region}-${lang.replace('lang_', '') || 'en'}`;
 
-        const label = document.getElementById('srchQueryInput').value.trim() || q;
-        saveHistory(label, eng.id, eng.label);
+        const filters = eng.id === 'google' ? 'Time range and language'
+            : eng.id === 'ddg' ? 'Region, with language when a region is selected'
+            : 'No time range, language, or region filters';
+        const notes = [`${eng.label} URL filters: ${filters}.`];
+        const unavailable = [];
+        if (time && !eng.time) unavailable.push('time range');
+        if (lang && eng.id !== 'google' && !(eng.id === 'ddg' && region)) unavailable.push('language');
+        if (region && eng.id !== 'ddg') unavailable.push('region');
+        if (unavailable.length) notes.push(`${eng.label} will not receive these filters: ${unavailable.join(', ')}.`);
+        if (['srch_inurl', 'srch_intitle', 'srch_intext', 'srch_cache', 'srch_related']
+            .some(id => document.getElementById(id).checked) || document.getElementById('srch_filetype').value ||
+            document.getElementById('srch_safe').value) {
+            notes.push(`${eng.label} may ignore query operators it does not support.`);
+        }
+        return { q, eng, url, notes };
+    }
+
+    function updateSearchPreview() {
+        const { q, url, notes } = buildSearch();
+        document.getElementById('srchPreview').hidden = !q;
+        document.getElementById('srchPreviewQuery').value = q;
+        document.getElementById('srchPreviewUrl').value = q ? url : '';
+        document.getElementById('srchSupport').textContent = notes.join(' ');
+    }
+
+    searchFields.forEach(field => {
+        field.addEventListener('input', updateSearchPreview);
+        field.addEventListener('change', updateSearchPreview);
+    });
+    document.getElementById('srchCopyUrl').addEventListener('click', async () => {
+        const input = document.getElementById('srchPreviewUrl');
+        try {
+            await navigator.clipboard.writeText(input.value);
+            showToast('URL copied');
+        } catch {
+            input.focus();
+            input.select();
+            showToast('URL selected for copying');
+        }
+    });
+
+    function doSearch() {
+        const { q, eng, url } = buildSearch();
+        if (!q) { showToast('Enter something to search'); return; }
+        const fields = Object.fromEntries(Array.from(searchFields, field =>
+            [field.id, field.type === 'checkbox' ? field.checked : field.value]
+        ));
+        saveHistory(q, eng.id, eng.label, url, fields);
 
         window.open(url, '_blank', 'noopener');
     }
@@ -729,9 +799,9 @@
         if (e.key === 'Enter') { e.preventDefault(); doSearch(); }
     });
 
-    function saveHistory(query, engId, engLabel) {
-        history = history.filter(h => h.q !== query || h.id !== engId);
-        history.unshift({ q: query, id: engId, label: engLabel, ts: Date.now() });
+    function saveHistory(query, engId, engLabel, url, fields) {
+        history = history.filter(h => h.id !== engId || (h.url ? h.url !== url : h.q !== query));
+        history.unshift({ q: query, id: engId, label: engLabel, url, fields, ts: Date.now() });
         if (history.length > 20) history = history.slice(0, 20);
         localStorage.setItem('console_search_history', JSON.stringify(history));
         renderHistory();
@@ -756,10 +826,15 @@
             `;
             item.addEventListener('click', ev => {
                 if (ev.target.closest('.srch-del')) return;
-                document.getElementById('srchQueryInput').value = h.q;
+                searchFields.forEach(field => {
+                    const saved = h.fields?.[field.id];
+                    if (field.type === 'checkbox') field.checked = saved === true;
+                    else field.value = saved ?? (field.id === 'srchQueryInput' ? h.q : '');
+                });
                 activeEngine = h.id;
                 localStorage.setItem('console_search_engine', activeEngine);
                 document.querySelectorAll('.srch-eng-btn').forEach(b => b.classList.toggle('active', b.dataset.id === activeEngine));
+                updateSearchPreview();
             });
             item.querySelector('.srch-del').addEventListener('click', ev => {
                 ev.stopPropagation();
@@ -779,6 +854,7 @@
     });
 
     renderHistory();
+    updateSearchPreview();
 
     function showToast(msg) {
         const t = document.getElementById('srch-toast');
@@ -792,6 +868,6 @@
     }
 
     window.__pageFocus = window.__pageFocus || {};
-    window.__pageFocus.search = () => document.getElementById('srchQueryInput').focus();
+    window.__pageFocus.advanced = () => document.getElementById('srchQueryInput').focus();
 })();
 </script>

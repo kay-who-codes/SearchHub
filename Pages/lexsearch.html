@@ -761,6 +761,6 @@
     document.getElementById('lex-l-clear').addEventListener('click', () => clearPanel('legislation'));
 
     window.__pageFocus = window.__pageFocus || {};
-    window.__pageFocus.lexsearch = () => {};
+    window.__pageFocus.lexsearch = () => document.getElementById(document.getElementById('lex-tabbtn-legislation').classList.contains('active') ? 'lex-l-query' : 'lex-b-all').focus();
 })();
 </script>

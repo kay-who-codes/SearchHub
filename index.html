@@ -593,6 +593,15 @@ html[data-theme="custom"] body {
         var(--bg);
 }
 
+    #kwc-repo-search {
+        position: fixed;
+        top: 80px;
+        left: 90.6%;
+        transform: translateX(-50%);
+        width: min(285px, 92vw);
+        z-index: 40;
+    }
+
     /* ── Settings / help buttons (top-right, every page) ── */
     .settings-btn {
         position: fixed;
@@ -868,7 +877,7 @@ html[data-theme="custom"] body {
 <body>
 
     <!-- Universal Header -->
-    <div id="kwc-repo-search" style="position:fixed;top:80px;left:90.6%;transform:translateX(-50%);width:min(285px,92vw);z-index:9999;"></div> 
+    <div id="kwc-repo-search"></div> 
 
     <!-- ── Help: keyboard shortcuts button (present on every page) ── -->
     <button class="settings-btn help-btn" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
@@ -876,7 +885,7 @@ html[data-theme="custom"] body {
     </button>
 
     <div class="settings-overlay" id="shortcuts-overlay">
-        <div class="settings-panel shortcuts-panel" role="dialog" aria-label="Keyboard shortcuts" id="shortcuts-panel">
+        <div class="settings-panel shortcuts-panel" role="dialog" aria-label="Keyboard shortcuts" id="shortcuts-panel" tabindex="-1">
             <h2>Keyboard shortcuts</h2>
             <div class="settings-sub">Navigate without touching the mouse</div>
             <div id="shortcuts-list"></div>
@@ -889,7 +898,7 @@ html[data-theme="custom"] body {
     </button>
 
     <div class="settings-overlay" id="settings-overlay">
-        <div class="settings-panel" role="dialog" aria-label="Settings" id="settings-panel">
+        <div class="settings-panel" role="dialog" aria-label="Settings" id="settings-panel" tabindex="-1">
             <h2>Settings</h2>
             <div class="settings-sub">Colour scheme</div>
             <div id="theme-options"></div>
@@ -996,16 +1005,30 @@ html[data-theme="custom"] body {
             });
         }
 
-        function showSection(id) {
+        let activePage;
+        const loadingPages = new Map();
+
+        async function showSection(id, updateHistory = true) {
+            if (!PAGES.some(page => page.id === id)) return;
+            if (updateHistory && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+            activePage = id;
             PAGES.forEach(page => {
                 document.getElementById('panel-' + page.id).classList.toggle('visible', page.id === id);
                 document.getElementById('nav-' + page.id).classList.toggle('active', page.id === id);
             });
-            ensurePageLoaded(id);
+            await ensurePageLoaded(id);
+            if (activePage !== id) return;
             const focusFn = window.__pageFocus && window.__pageFocus[id];
             if (typeof focusFn === 'function') focusFn();
+            else document.getElementById('nav-' + id).focus();
         }
         window.showSection = showSection;
+
+        function showLocationSection() {
+            const id = location.hash.slice(1);
+            const page = PAGES.find(page => page.id === id) || PAGES[0];
+            if (activePage !== page.id) showSection(page.id, false);
+        }
 
         // ── Generic fragment loader ──
         // Fetches an HTML fragment (its own <style>/markup/<script>) and
@@ -1032,63 +1055,66 @@ html[data-theme="custom"] body {
         try { cleanupFn(); } catch (err) { console.error('Cleanup error for', pageId, err); }
     }
 
+    const newScripts = [];
+    const newStyles = [];
+
     try {
         const res = await fetch(url);
-        if (!res.ok) throw new Error(`${res.status}`);
-        const html = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+        const fragment = document.createElement('template');
+        fragment.innerHTML = await res.text();
+        const scripts = [...fragment.content.querySelectorAll('script')];
+        const styles = [...fragment.content.querySelectorAll('style')];
+        scripts.forEach(script => script.remove());
+        styles.forEach(style => {
+            document.head.appendChild(style);
+            newStyles.push(style);
+        });
+        container.replaceChildren(fragment.content);
 
-        // Extract <style> blocks directly from raw text (regex, not DOMParser —
-        // DOMParser's HTML parsing gets confused by <svg> markup nested inside
-        // <script> template literals and ends script parsing early).
-        const styleRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
-        let m;
-        while ((m = styleRe.exec(html)) !== null) {
-            const styleEl = document.createElement('style');
-            styleEl.textContent = m[1];
-            document.head.appendChild(styleEl);
-        }
-
-        // Extract <script> blocks the same way.
-        const scriptRe = /<script[^>]*>([\s\S]*?)<\/script>/gi;
-        const scripts = [];
-        while ((m = scriptRe.exec(html)) !== null) {
-            scripts.push(m[1]);
-        }
-
-        // Whatever's left after stripping style/script tags is the markup.
-        const markup = html.replace(styleRe, '').replace(scriptRe, '');
-        container.innerHTML = markup;
-
-        // Remove this page's script nodes from its previous load (if any)
-        // before appending new ones — otherwise every reload leaves the old,
-        // now-inert <script> tags sitting in the DOM permanently.
-        if (pageId && pageScriptNodes.has(pageId)) {
+        if (pageScriptNodes.has(pageId)) {
             pageScriptNodes.get(pageId).forEach(node => node.remove());
         }
 
-        // Re-create and append each script so it actually executes.
-        const newNodes = scripts.map(code => {
-            const s = document.createElement('script');
-            s.textContent = code;
-            document.body.appendChild(s);
-            return s;
-        });
-
-        if (pageId) {
-            pageScriptNodes.set(pageId, newNodes);
-            loadedPages.add(pageId);
+        for (const original of scripts) {
+            const script = document.createElement('script');
+            newScripts.push(script);
+            const src = original.getAttribute('src');
+            if (src) {
+                script.src = new URL(src, res.url).href;
+                await new Promise((resolve, reject) => {
+                    script.addEventListener('load', resolve, { once: true });
+                    script.addEventListener('error', () => reject(new Error(`Could not load ${src}`)), { once: true });
+                    document.body.appendChild(script);
+                });
+            } else {
+                script.textContent = original.textContent;
+                document.body.appendChild(script);
+            }
         }
+
+        pageScriptNodes.set(pageId, newScripts);
+        loadedPages.add(pageId);
     } catch (err) {
-        container.innerHTML = `<p class="panel-loading">Couldn't load this page (${err.message}). If you're opening this file directly from disk, serve it over a local web server instead.</p>`;
+        newScripts.forEach(script => script.remove());
+        newStyles.forEach(style => style.remove());
+        const message = document.createElement('p');
+        message.className = 'panel-loading';
+        message.textContent = `Couldn't load this page (${err.message}). Serve SearchHub over HTTP with its Pages folder, then try again.`;
+        container.replaceChildren(message);
     }
 }
 
         // Lazily loads a page's fragment the first time its panel is shown.
         function ensurePageLoaded(id) {
             if (loadedPages.has(id)) return;
+            if (loadingPages.has(id)) return loadingPages.get(id);
             const page = PAGES.find(p => p.id === id);
             if (!page) return;
-            loadFragment(page.file, 'panel-' + page.id, page.id);
+            const loading = loadFragment(page.file, 'panel-' + page.id, page.id)
+                .finally(() => loadingPages.delete(id));
+            loadingPages.set(id, loading);
+            return loading;
         }
 
         function pad2(n) {
@@ -1226,6 +1252,7 @@ function loadFooterQuote() {
 
         document.addEventListener('keydown', (e) => {
             // Page Up / Page Down always switch channels, even while typing.
+            if (document.querySelector('dialog[open], .settings-overlay.open, .pulse-modal-overlay.open, #pulsePanel.open')) return;
             if (e.key === 'PageDown' || e.key === 'PageUp') {
                 e.preventDefault();
                 const cur = currentPageIndex();
@@ -1315,10 +1342,13 @@ function loadFooterQuote() {
             renderShortcuts();
             shortcutsOverlay.classList.add('open');
             helpBtn.setAttribute('aria-expanded', 'true');
+            document.getElementById('shortcuts-panel').focus();
         }
 
         function closeShortcuts() {
+            if (!shortcutsOverlay.classList.contains('open')) return;
             shortcutsOverlay.classList.remove('open');
+            helpBtn.focus();
             helpBtn.setAttribute('aria-expanded', 'false');
         }
 
@@ -1551,10 +1581,13 @@ function loadFooterQuote() {
         function openSettings() {
             settingsOverlay.classList.add('open');
             settingsBtn.setAttribute('aria-expanded', 'true');
+            document.getElementById('settings-panel').focus();
         }
 
         function closeSettings() {
+            if (!settingsOverlay.classList.contains('open')) return;
             settingsOverlay.classList.remove('open');
+            settingsBtn.focus();
             settingsBtn.setAttribute('aria-expanded', 'false');
         }
 
@@ -1607,9 +1640,9 @@ function loadFooterQuote() {
         document.addEventListener('DOMContentLoaded', () => {
             buildNav();
             buildPanels();
-            // Only the first (initially visible) channel loads eagerly;
-            // the rest are fetched lazily the first time their panel is shown.
-            if (PAGES.length) ensurePageLoaded(PAGES[0].id);
+            showLocationSection();
+            window.addEventListener('hashchange', showLocationSection);
+            window.addEventListener('popstate', showLocationSection);
             tickClock();
             setInterval(tickClock, 15000);
             setInterval(tickCompactAlternator, 4000);

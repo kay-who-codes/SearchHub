@@ -870,8 +870,8 @@
     updatePreview();
 
     window.__pageFocus = window.__pageFocus || {};
-    window.__pageFocus.search = function () {
-        setTimeout(() => document.getElementById('kw-all').focus(), 50);
+    window.__pageFocus.xsearch = function () {
+        document.getElementById('kw-all').focus();
     };
 })();
 </script>

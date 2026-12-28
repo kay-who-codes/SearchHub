@@ -492,7 +492,7 @@
     // Hook for the shell to focus this page's search field
     window.__pageFocus = window.__pageFocus || {};
     window.__pageFocus.search = function () {
-        setTimeout(() => searchInput.focus(), 50);
+        searchInput.focus();
     };
 
 })();

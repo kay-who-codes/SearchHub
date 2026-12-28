@@ -427,6 +427,7 @@
     No bookmarks found matching your search.
 </div>
  
+<script src="./category-colors.js"></script>
 <script>
 (function () {
 
@@ -612,25 +613,7 @@ function getVisibleLimit() {
 }
  
     // Unique color per category (hue-based, used for accent + glow)
-    const categoryColors = {
-        "Entertainment":       "#ff5c8a",
-        "Prudence":            "#4dd0e1",
-        "Communication":       "#5c9dff",
-        "Cloud Storage":       "#8a7dff",
-        "Programming":         "#38d9a9",
-        "Reading":             "#ffb84d",
-        "Words":               "#ff8fab",
-        "Money":               "#5cd65c",
-        "Social":              "#4da6ff",
-        "Gaming":              "#c084fc",
-        "AI Chat":             "#ff9f43",
-        "Profiteering":        "#129900",
-        "Shopping":            "#ff6b6b",
-        "UK Legal Resources":  "#748ffc",
-        "Creative":            "#f783ac",
-        "Language Learning":   "#63e6be",
-        "Travel":              "#FF55D4"
-    };
+    const categoryColors = window.searchHubCategoryColors;
 
         // Category name -> icon (raw SVG from GitHub, recoloured per-category via CSS mask).
     // Icons are plain white/monochrome outline SVGs; since we mask instead of
@@ -947,7 +930,7 @@ function getVisibleLimit() {
     // Register this page's focus handler with the shell (generic hook, keyed by page id)
     window.__pageFocus = window.__pageFocus || {};
     window.__pageFocus.bookmarks = function () {
-        setTimeout(() => bookmarksSearchInput.focus(), 50);
+        bookmarksSearchInput.focus();
     };
  
 })();

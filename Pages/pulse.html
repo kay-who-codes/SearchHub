@@ -488,7 +488,7 @@
                     <th class="num" data-key="eps">EPS<span class="arrow">▾</span></th>
                     <th class="num" data-key="marketCap">Mkt Cap<span class="arrow">▾</span></th>
                     <th class="num" data-key="target">Target<span class="arrow">▾</span></th>
-                    <th class="num" data-key="desirability">Desirability<span class="arrow">▾</span></th>
+                    <th class="num" data-key="desirability" title="Price difference as a percentage of the current price">Distance to target<span class="arrow">▾</span></th>
                     <th class="nosort">Links</th>
                     <th class="nosort"></th>
                 </tr>
@@ -554,12 +554,11 @@
     <div class="pulse-modal">
         <h3>Finnhub API key</h3>
         <p style="color:var(--text-faint);font-size:0.78rem;margin-top:-8px;margin-bottom:14px;">
-            Quotes, P/E, EPS and market cap are pulled live from Finnhub (free tier).
-            Get a free key at <span class="pulse-mono" style="color:var(--accent);">finnhub.io</span> — it's kept in memory only for this session, never saved to disk.
+            Use a key from Finnhub to connect directly for this session. Leave the field blank to use the default feed.
         </p>
         <div class="pulse-field">
             <label for="pulseInApiKey">API key</label>
-            <input type="text" id="pulseInApiKey" placeholder="paste your Finnhub API key">
+            <input type="password" id="pulseInApiKey" autocomplete="off" placeholder="paste your Finnhub API key">
         </div>
         <div class="pulse-modal-actions">
             <button class="pulse-btn" id="pulseKeyModalCancel">Cancel</button>
@@ -582,6 +581,9 @@ let WATCHLIST = [
 ];
 const REFRESH_MS = 300000;
 const WORKER_BASE = "https://pulse.kaywhocreates.workers.dev";
+const FINNHUB_BASE = "https://finnhub.io/api/v1";
+let apiKey = "";
+let refreshId = 0;
 
 function tvSlug(tv){ return tv.replace(":", "-"); }
 function tvDocLinks(tv){
@@ -665,6 +667,11 @@ function desirabilityBandFactor(absDesirability){
   if(absDesirability<=18) return 0.75;
   return 1;
 }
+function formatTargetDistance(distance){
+  if (distance == null) return "—";
+  if (distance === 0) return "At target";
+  return `${Math.abs(distance).toFixed(1)}% ${distance > 0 ? "below" : "above"} target`;
+}
 function desirabilityColor(desirability){
   if(desirability==null || isNaN(desirability)) return null;
   const base = desirability>=0 ? C_GREEN : C_RED;
@@ -678,20 +685,28 @@ function sectorColor(sector){
   return SECTOR_PALETTE[hash % SECTOR_PALETTE.length];
 }
 
-async function fetchLiveData(){
+async function fetchLiveData(key){
   const entries = await Promise.all(WATCHLIST.map(async cfg=>{
     const sym = baseSymbol(cfg.tv);
+    const crypto = exchangeOf(cfg.tv).toUpperCase() === "BITSTAMP";
+    const quoteSymbol = key && crypto ? cfg.tv.toUpperCase() : sym;
+    const base = key ? FINNHUB_BASE : WORKER_BASE;
+    const metricPath = key ? "/stock/metric" : "/metric";
+    const token = key ? `&token=${encodeURIComponent(key)}` : "";
+    const options = key ? { cache: "no-store", referrerPolicy: "no-referrer" } : {};
     const [quoteRes, metricRes] = await Promise.all([
-      fetch(`${WORKER_BASE}/quote?symbol=${encodeURIComponent(sym)}`),
-      fetch(`${WORKER_BASE}/metric?symbol=${encodeURIComponent(sym)}`)
+      fetch(`${base}/quote?symbol=${encodeURIComponent(quoteSymbol)}${token}`, options),
+      key && crypto ? null : fetch(`${base}${metricPath}?symbol=${encodeURIComponent(sym)}${key ? "&metric=all" : ""}${token}`, options)
     ]);
-    if(quoteRes.status===401 || metricRes.status===401) throw new Error("unauthorized");
-    if(quoteRes.status===429 || metricRes.status===429) throw new Error("rate-limited");
+    if(quoteRes.status===401 || metricRes?.status===401) throw new Error("unauthorized");
+    if(quoteRes.status===429 || metricRes?.status===429) throw new Error("rate-limited");
     const quote = quoteRes.ok ? await quoteRes.json() : {};
-    const metricJson = metricRes.ok ? await metricRes.json() : {};
+    const metricJson = metricRes?.ok ? await metricRes.json() : {};
+    const accessDenied = quoteRes.status === 403;
     const m = metricJson.metric || {};
     return [cfg.tv, {
       name: sym,
+      accessDenied,
       close: typeof quote.c === "number" && quote.c !== 0 ? quote.c : null,
       change: typeof quote.dp === "number" ? quote.dp : null,
       pe: m.peBasicExclExtraItemsTTM ?? m.peExclExtraTTM ?? null,
@@ -699,15 +714,20 @@ async function fetchLiveData(){
       marketCap: typeof m.marketCapitalization === "number" ? m.marketCapitalization * 1e6 : null
     }];
   }));
+  if (!entries.some(([, data]) => data.close !== null)) {
+    throw new Error(entries.every(([, data]) => data.accessDenied) ? "unauthorized" : "no-quotes");
+  }
   const map = {};
   entries.forEach(([tv,data])=>{ map[tv] = data; });
   return map;
 }
 
 async function refresh(manual=false){
-  setLive(true, manual ? "Refreshing…" : undefined);
+  const request = ++refreshId;
+  setLive(false, manual ? "Refreshing…" : "Connecting…");
   try{
-    const map = await fetchLiveData();
+    const map = await fetchLiveData(apiKey);
+    if (request !== refreshId) return;
     stocks = WATCHLIST.map(cfg=>{
       const d = map[cfg.tv] || {};
       const price = d.close ?? null;
@@ -734,16 +754,21 @@ async function refresh(manual=false){
     buildSectorChips();
     render();
   }catch(err){
+    if (request !== refreshId) return;
     console.error(err);
     setLive(false, "Disconnected");
     const banner = document.getElementById("pulseErrorBanner");
     document.getElementById("pulseBannerRetry").textContent = "Retry";
     if(err.message==="unauthorized"){
-      document.getElementById("pulseErrorText").textContent = "Finnhub rejected that API key. Double-check it via the API Key button.";
+      document.getElementById("pulseErrorText").textContent = apiKey
+        ? "Finnhub denied access. Check your key and quote permissions."
+        : "The default feed denied access. You can connect with your own Finnhub key.";
     } else if(err.message==="rate-limited"){
       document.getElementById("pulseErrorText").textContent = "Hit Finnhub's rate limit — try increasing REFRESH_MS or wait a moment.";
+    } else if(err.message==="no-quotes"){
+      document.getElementById("pulseErrorText").textContent = "The feed returned no usable quotes. Try again or check which symbols your feed supports.";
     } else {
-      document.getElementById("pulseErrorText").textContent = "Couldn't reach the live data feed (network issue). Try Retry.";
+      document.getElementById("pulseErrorText").textContent = "Couldn't reach the live data feed. Try Retry.";
     }
     banner.style.display = "flex";
     if(stocks.length===0){
@@ -851,7 +876,7 @@ function render(){
       <td class="num pulse-mono" style="${epsC?`color:${epsC};`:''}">${fmtNum(s.eps)}</td>
       <td class="num pulse-mono">${fmtCap(s.marketCap)}</td>
       <td class="num pulse-mono">${fmtPrice(s.target)}</td>
-      <td class="num pulse-mono" style="${upC?`color:${upC};`:''}${nearTarget?'font-weight:700;':''}">${s.desirability==null?"—":(s.desirability>=0?"+":"")+s.desirability.toFixed(1)+"%"}</td>
+      <td class="num pulse-mono" style="${upC?`color:${upC};`:''}${nearTarget?'font-weight:700;':''}">${formatTargetDistance(s.desirability)}</td>
       <td>
         <div class="pulse-row-actions">
           <button class="pulse-icon-btn" data-doc="sec" data-tv="${s.tv}" title="SEC Filings on TradingView">SEC</button>
@@ -866,9 +891,16 @@ function render(){
         </div>
       </td>
     `;
+    tr.tabIndex = 0;
+    tr.addEventListener("keydown", event => {
+      if (event.target === tr && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        openPanel(s, tr);
+      }
+    });
     tr.addEventListener("click", (e)=>{
       if(e.target.closest("[data-remove]") || e.target.closest("[data-doc]")) return;
-      openPanel(s);
+      openPanel(s, tr);
     });
     tr.querySelectorAll("[data-doc]").forEach(btn=>{
       btn.addEventListener("click",(e)=>{
@@ -889,7 +921,9 @@ function render(){
 
 const overlay = document.getElementById("pulseOverlay");
 const panel = document.getElementById("pulsePanel");
-function openPanel(s){
+let panelTrigger;
+function openPanel(s, trigger){
+  panelTrigger = trigger;
   document.getElementById("pulsePanelSymbol").textContent = s.symbol;
   document.getElementById("pulsePanelName").textContent = s.name + " · " + s.exchange;
   const upC = desirabilityColor(s.desirability);
@@ -899,7 +933,7 @@ function openPanel(s){
     <div><div class="label">EPS</div><div class="val">${fmtNum(s.eps)}</div></div>
     <div><div class="label">Market Cap</div><div class="val">${fmtCap(s.marketCap)}</div></div>
     <div><div class="label">Target</div><div class="val">${fmtPrice(s.target)}</div></div>
-    <div><div class="label">Desirability</div><div class="val" style="${upC?`color:${upC};`:''}">${s.desirability==null?"—":(s.desirability>=0?"+":"")+s.desirability.toFixed(1)+"%"}</div></div>
+    <div><div class="label">Distance to target</div><div class="val" style="${upC?`color:${upC};`:''}">${formatTargetDistance(s.desirability)}</div></div>
   `;
   const links = tvDocLinks(s.tv);
   document.getElementById("pulsePanelDocs").innerHTML = `
@@ -932,10 +966,13 @@ function openPanel(s){
   chartEl.appendChild(script);
   overlay.classList.add("open");
   panel.classList.add("open");
+  document.getElementById("pulsePanelClose").focus();
 }
 function closePanel(){
+  if (!panel.classList.contains("open")) return;
   overlay.classList.remove("open");
   panel.classList.remove("open");
+  (panelTrigger?.isConnected ? panelTrigger : document.getElementById("pulseSearchInput")).focus();
 }
 overlay.addEventListener("click", closePanel);
 document.getElementById("pulsePanelClose").addEventListener("click", closePanel);
@@ -960,8 +997,15 @@ function buildTape(){
 }
 
 const modalOverlay = document.getElementById("pulseModalOverlay");
-function openModal(){ modalOverlay.classList.add("open"); }
-function closeModal(){ modalOverlay.classList.remove("open"); }
+function openModal(){
+  modalOverlay.classList.add("open");
+  document.getElementById("pulseInSymbol").focus();
+}
+function closeModal(){
+  if (!modalOverlay.classList.contains("open")) return;
+  modalOverlay.classList.remove("open");
+  document.getElementById("pulseAddBtn").focus();
+}
 document.getElementById("pulseAddBtn").addEventListener("click", openModal);
 document.getElementById("pulseModalCancel").addEventListener("click", closeModal);
 modalOverlay.addEventListener("click", e=>{ if(e.target===modalOverlay) closeModal(); });
@@ -983,12 +1027,23 @@ document.getElementById("pulseModalSave").addEventListener("click", ()=>{
 });
 
 const keyModalOverlay = document.getElementById("pulseKeyModalOverlay");
-function openKeyModal(){ keyModalOverlay.classList.add("open"); }
-function closeKeyModal(){ keyModalOverlay.classList.remove("open"); }
+const keyInput = document.getElementById("pulseInApiKey");
+function openKeyModal(){
+  keyInput.value = apiKey;
+  keyModalOverlay.classList.add("open");
+  keyInput.focus();
+}
+function closeKeyModal(){
+  if (!keyModalOverlay.classList.contains("open")) return;
+  keyInput.value = "";
+  keyModalOverlay.classList.remove("open");
+  document.getElementById("pulseKeyBtn").focus();
+}
 document.getElementById("pulseKeyBtn").addEventListener("click", openKeyModal);
 document.getElementById("pulseKeyModalCancel").addEventListener("click", closeKeyModal);
 keyModalOverlay.addEventListener("click", e=>{ if(e.target===keyModalOverlay) closeKeyModal(); });
 document.getElementById("pulseKeyModalSave").addEventListener("click", ()=>{
+  apiKey = keyInput.value.trim();
   closeKeyModal();
   refresh(true);
 });
@@ -1012,7 +1067,7 @@ startPolling();
 
 window.__pageFocus = window.__pageFocus || {};
 window.__pageFocus.pulse = function () {
-  setTimeout(() => document.getElementById("pulseSearchInput").focus(), 50);
+  document.getElementById("pulseSearchInput").focus();
 };
 })();
 </script>

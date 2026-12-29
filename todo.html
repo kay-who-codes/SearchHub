@@ -1,0 +1,65 @@
+<div id="tdm"><p class="panel-loading">Loading…</p></div>
+<script>
+(async () => {
+  const root = document.getElementById('tdm');
+  try {
+    const res = await fetch('Pages/ematrix.html');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+
+    // Scope E. Matrix's styles to this tab and hand colours and fonts to SearchHub
+    const frames = [];
+    const css = doc.querySelector('style').textContent
+      .replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, m => { frames.push(m); return ''; })
+      .replace(/html,\s*body\s*\{[^}]*\}/, '')
+      .replace(/:root\s*\{|\bbody\s*\{/g, '& {')
+      .replace(/--(bg|surface):[^;]+;/g, '')
+      .replace(/--ink:[^;]+;/, '--ink: var(--text);')
+      .replace(/--muted:[^;]+;/, '--muted: var(--text-dim);')
+      .replace(/--line:[^;]+;/, '--line: var(--border);')
+      .replace(/--(q\d)-soft:[^;]+;/g, '--$1-soft: color-mix(in srgb, var(--$1) 16%, var(--surface));')
+      .replace(/min-height:\s*100vh;|background:\s*var\(--bg\);\s*(?=color:var\(--ink\))/g, '')
+      .replace(/'Inter', sans-serif/g, 'var(--font-body)')
+      .replace(/'Space Grotesk', sans-serif/g, 'var(--font-display)')
+      .replace(/'JetBrains Mono', monospace/g, 'var(--font-mono)');
+
+    const style = document.createElement('style');
+    style.textContent = `${frames.join('\n')}
+      #tdm { ${css}
+        .wrap { max-width: none; margin: 0; padding: 0; }
+        .view-switch button.active, .todoist-row button { background: var(--accent); color: var(--bg); }
+      }`;
+
+    const code = [...doc.body.querySelectorAll('script')].map(s => s.textContent).join('\n')
+      .replace(/document\.querySelectorAll/g, "document.getElementById('tdm').querySelectorAll");
+    doc.body.querySelectorAll('script').forEach(s => s.remove());
+    root.replaceChildren(style, ...doc.body.children);
+
+    const script = document.createElement('script');
+    script.textContent = `(() => {\n${code}\n})();`;
+    root.appendChild(script);
+
+    // Remember the Todoist token in this browser. Clearing the box forgets it.
+    const KEY = 'searchhub-todoist-token';
+    const input = document.getElementById('todoist-token');
+    const status = document.getElementById('todoist-status');
+    status.textContent = 'Your token is saved in this browser and sent only to Todoist. Clear the box to forget it.';
+    try {
+      input.value = localStorage.getItem(KEY) || '';
+      input.addEventListener('input', () => {
+        const token = input.value.trim();
+        try {
+          if (token) localStorage.setItem(KEY, token);
+          else localStorage.removeItem(KEY);
+        } catch (err) {
+          status.textContent = 'This browser would not save the token.';
+        }
+      });
+    } catch (err) {
+      status.textContent = 'This browser blocks storage, so the token will not be remembered.';
+    }
+  } catch (err) {
+    root.textContent = `Couldn't load To-do (${err.message}). Check that Pages/ematrix.html exists.`;
+  }
+})();
+</script>

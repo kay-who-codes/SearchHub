@@ -2,7 +2,7 @@
 
 A browser-based start page that puts your bookmarks, search tools, market watchlist and RSS feeds in one place.
 
-[![App Image](Non-App/App%20Image.png)](https://kay-who-codes.github.io/Universal-Search/)
+[![App Image](Non-App/App%20Image.png)](https://kay-who-codes.github.io/SearchHub/)
 
 **Live app:** https://kay-who-codes.github.io/SearchHub/
 

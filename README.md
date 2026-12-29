@@ -2,6 +2,8 @@
 
 A browser-based start page that puts your bookmarks, search tools, market watchlist and RSS feeds in one place.
 
+Please star this repository! ⭐
+
 [![App Image](Non-App/App%20Image.png)](https://kay-who-codes.github.io/SearchHub/)
 
 **Live app:** https://kay-who-codes.github.io/SearchHub/

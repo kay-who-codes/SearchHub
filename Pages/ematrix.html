@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🎯 E-Matrix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #16181B;
+    --surface: #1E2124;
+    --ink: #EDEEEC;
+    --muted: #93989E;
+    --line: #313539;
+    --grid-mid: #4A4F54;
+    --grid-soft: #313539;
+    --border-soft: #45494E;
+    --q1: #E0665D;
+    --q1-soft: #3A2523;
+    --q2: #5FA6AC;
+    --q2-soft: #1E3234;
+    --q3: #D9A857;
+    --q3-soft: #3A3122;
+    --q4: #9CA0A5;
+    --q4-soft: #2A2C2F;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:32px 24px 80px;
+  }
+
+  header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:20px;
+    flex-wrap:wrap;
+  }
+
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px, 4vw, 40px);
+    letter-spacing:-0.02em;
+    margin:0 0 4px;
+  }
+
+  .subtitle{
+    color:var(--muted);
+    font-size:14px;
+    margin:0;
+    max-width:46ch;
+  }
+
+  .stats{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    text-align:right;
+    line-height:1.6;
+  }
+  .stats b{ color:var(--ink); font-weight:500; }
+
+  .header-right{
+    display:flex;
+    align-items:flex-end;
+    gap:14px;
+  }
+
+  /* ===== View switcher ===== */
+  .view-switch{
+    display:inline-flex;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:3px;
+    margin-bottom:22px;
+    gap:2px;
+  }
+  .view-switch button{
+    border:none;
+    background:transparent;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    color:var(--muted);
+    padding:7px 16px;
+    border-radius:7px;
+    cursor:pointer;
+  }
+  .view-switch button.active{
+    background:var(--ink);
+    color:var(--bg);
+  }
+  .view-switch button:focus-visible{
+    outline:2px solid var(--ink);
+    outline-offset:2px;
+  }
+
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  /* ===== Matrix with real axes ===== */
+  .matrix-shell{
+    position:relative;
+    padding:44px 0 0 56px;
+  }
+
+  .axis-label-top{
+    position:absolute;
+    top:0; left:56px; right:0;
+    display:flex;
+    justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .axis-label-top span::before{ content:"← "; }
+  .axis-label-top span:last-child::before{ content:""; }
+  .axis-label-top span:last-child::after{ content:" →"; }
+
+  .axis-label-side{
+    position:absolute;
+    left:0; top:44px; bottom:0;
+    width:40px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    align-items:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .axis-label-side span{
+    writing-mode:vertical-rl;
+    transform:rotate(180deg);
+    white-space:nowrap;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-auto-rows:min-content;
+    align-items:start;
+    gap:16px;
+  }
+
+  .quad{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px 18px 14px;
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    transition:box-shadow .15s ease, border-color .15s ease;
+  }
+  .quad.dragover{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);
+  }
+
+  .quad-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:12px;
+  }
+
+  .quad-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:16px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .quad-title .dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--accent);
+    flex-shrink:0;
+  }
+  .quad-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--accent);
+    background:var(--accent-soft);
+    padding:2px 7px;
+    border-radius:20px;
+    letter-spacing:0.03em;
+  }
+
+  #q1{ --accent:var(--q1); --accent-soft:var(--q1-soft); }
+  #q2{ --accent:var(--q2); --accent-soft:var(--q2-soft); }
+  #q3{ --accent:var(--q3); --accent-soft:var(--q3-soft); }
+  #q4{ --accent:var(--q4); --accent-soft:var(--q4-soft); }
+
+  .quad-list{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    overflow-y:auto;
+    padding-bottom:4px;
+  }
+
+  .card{
+    background:var(--bg);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+    font-size:13.5px;
+    line-height:1.4;
+    cursor:grab;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:8px;
+    animation:rise .25s ease both;
+  }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(4px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .card:active{ cursor:grabbing; }
+  .card.dragging{ opacity:.35; }
+
+  .card-text{ flex:1; word-break:break-word; }
+  .card-meta{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    margin-top:3px;
+  }
+
+  .card-actions{
+    display:flex;
+    gap:4px;
+    flex-shrink:0;
+  }
+  .card-actions button{
+    border:none;
+    background:transparent;
+    color:var(--muted);
+    cursor:pointer;
+    font-size:14px;
+    padding:2px 4px;
+    border-radius:6px;
+    line-height:1;
+  }
+  .card-actions button:hover{ background:var(--line); color:var(--ink); }
+  .card-actions select{
+    font-family:'Inter', sans-serif;
+    font-size:11px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--surface);
+    color:var(--muted);
+    padding:2px 3px;
+  }
+
+  .empty-hint{
+    color:var(--muted);
+    font-size:12.5px;
+    font-style:italic;
+    padding:6px 2px;
+  }
+
+  .add-row{
+    display:flex;
+    gap:6px;
+    margin-top:10px;
+  }
+  .add-row input{
+    flex:1;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:8px 10px;
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .add-row input:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  .add-row button{
+    border:none;
+    background:var(--accent);
+    color:#16181B;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    padding:0 16px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  .add-row button:hover{ filter:brightness(1.1); }
+  .add-row button:focus-visible, .add-row input:focus-visible{
+    outline:2px solid var(--ink);
+    outline-offset:2px;
+  }
+
+  .quad-desc{
+    font-size:11.5px;
+    color:var(--muted);
+    margin:-6px 0 10px;
+  }
+
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    margin-top:36px;
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  /* ===== Todoist panel ===== */
+  .todoist-panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+    margin-bottom:22px;
+  }
+  .todoist-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .todoist-label{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    color:var(--ink);
+    flex-shrink:0;
+  }
+  .todoist-row input{
+    flex:1;
+    min-width:160px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:7px 10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .todoist-row input:focus{
+    outline:none;
+    border-color:var(--ink);
+  }
+  .todoist-row button{
+    border:none;
+    background:var(--ink);
+    color:var(--bg);
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    padding:7px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .todoist-row button:hover{ filter:brightness(1.15); }
+  .todoist-row button:disabled{ opacity:.5; cursor:wait; }
+  .todoist-status{
+    font-size:11.5px;
+    color:var(--muted);
+    margin:8px 0 0;
+  }
+  .todoist-status.error{ color:var(--q1); }
+  .todoist-status.ok{ color:var(--q2); }
+
+  /* ===== Chart view ===== */
+  .chart-panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px 20px 12px;
+  }
+  .chart-hint{
+    font-size:12.5px;
+    color:var(--muted);
+    margin:0 0 14px;
+  }
+  .chart-wrap{
+    position:relative;
+    width:100%;
+    max-width:640px;
+    margin:0 auto;
+    touch-action:none;
+  }
+  .chart-wrap svg{
+    width:100%;
+    height:auto;
+    display:block;
+    overflow:visible;
+  }
+  .chart-node{
+    cursor:grab;
+  }
+  .chart-node:active{ cursor:grabbing; }
+  .chart-node circle{
+    stroke:var(--bg);
+    stroke-width:2;
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+  }
+  .chart-node.dragging circle{
+    stroke-width:3;
+  }
+  .chart-label{
+    font-family:'Inter', sans-serif;
+    font-size:11px;
+    color:var(--ink);
+    background:rgba(30,33,36,0.92);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:2px 6px;
+    white-space:nowrap;
+    max-width:150px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    pointer-events:none;
+    line-height:1.4;
+  }
+  .axis-tick{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px;
+    fill:var(--muted);
+  }
+  .axis-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:12px;
+    fill:var(--ink);
+  }
+  .chart-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    justify-content:center;
+    margin-top:18px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+  }
+  .chart-legend span{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .chart-legend i{
+    width:8px; height:8px; border-radius:50%;
+    display:inline-block;
+  }
+
+  /* ===== Mobile ===== */
+  @media (max-width: 760px){
+    .wrap{ padding:20px 14px 60px; }
+    header{ flex-direction:column; align-items:flex-start; }
+    .stats{ text-align:left; }
+    .matrix-shell{ padding:0; }
+    .axis-label-top, .axis-label-side{ display:none; }
+    .grid{
+      grid-template-columns:1fr;
+      grid-template-rows:none;
+      min-height:0;
+    }
+    .quad{ min-height:0; }
+    .quad-list{ max-height:none; overflow:visible; }
+    .chart-label{ font-size:10px; max-width:110px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Priorities</h1>
+      <p class="subtitle">Plot what matters against what's loud. Drag cards between quadrants, or plot them precisely on the chart.</p>
+    </div>
+    <div class="header-right">
+      <div class="stats" id="stats"></div>
+    </div>
+  </header>
+
+  <div class="view-switch" role="tablist">
+    <button type="button" data-view="board" class="active" role="tab" aria-selected="true">Board</button>
+    <button type="button" data-view="chart" role="tab" aria-selected="false">Chart</button>
+  </div>
+
+  <div class="todoist-panel" id="todoist-panel">
+    <div class="todoist-row">
+      <span class="todoist-label">Todoist</span>
+      <input type="password" id="todoist-token" placeholder="Paste your API token…" autocomplete="off">
+      <button type="button" id="todoist-sync">Sync</button>
+    </div>
+    <p class="todoist-status" id="todoist-status">Not connected. Token stays in this browser tab only — never sent anywhere but Todoist.</p>
+  </div>
+
+  <!-- BOARD VIEW -->
+  <div class="view active" id="view-board">
+    <div class="matrix-shell">
+      <div class="axis-label-top">
+        <span>Not urgent</span>
+        <span>Urgent</span>
+      </div>
+      <div class="axis-label-side">
+        <span>Not important</span>
+        <span>Important</span>
+      </div>
+
+      <div class="grid">
+
+        <section class="quad" id="q1" data-quad="q1">
+          <div class="quad-head">
+            <span class="quad-title"><span class="dot"></span>Do now</span>
+            <span class="quad-tag">urgent · important</span>
+          </div>
+          <p class="quad-desc">Handle today. No delegating this.</p>
+          <div class="quad-list" id="list-q1"></div>
+          <form class="add-row" data-quad="q1">
+            <input type="text" placeholder="Add a task…" maxlength="140">
+            <button type="submit">Add</button>
+          </form>
+        </section>
+
+        <section class="quad" id="q2" data-quad="q2">
+          <div class="quad-head">
+            <span class="quad-title"><span class="dot"></span>Plan</span>
+            <span class="quad-tag">important · not urgent</span>
+          </div>
+          <p class="quad-desc">Schedule real time. This is where growth lives.</p>
+          <div class="quad-list" id="list-q2"></div>
+          <form class="add-row" data-quad="q2">
+            <input type="text" placeholder="Add a task…" maxlength="140">
+            <button type="submit">Add</button>
+          </form>
+        </section>
+
+        <section class="quad" id="q3" data-quad="q3">
+          <div class="quad-head">
+            <span class="quad-title"><span class="dot"></span>Delegate</span>
+            <span class="quad-tag">urgent · not important</span>
+          </div>
+          <p class="quad-desc">Loud, but not yours to carry. Hand it off.</p>
+          <div class="quad-list" id="list-q3"></div>
+          <form class="add-row" data-quad="q3">
+            <input type="text" placeholder="Add a task…" maxlength="140">
+            <button type="submit">Add</button>
+          </form>
+        </section>
+
+        <section class="quad" id="q4" data-quad="q4">
+          <div class="quad-head">
+            <span class="quad-title"><span class="dot"></span>Drop</span>
+            <span class="quad-tag">not urgent · not important</span>
+          </div>
+          <p class="quad-desc">Neither loud nor load-bearing. Let it go.</p>
+          <div class="quad-list" id="list-q4"></div>
+          <form class="add-row" data-quad="q4">
+            <input type="text" placeholder="Add a task…" maxlength="140">
+            <button type="submit">Add</button>
+          </form>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART VIEW -->
+  <div class="view" id="view-chart">
+    <div class="chart-panel">
+      <p class="chart-hint">Drag any point to set its exact urgency and importance (0–10). Moving it changes which quadrant it belongs to. P4 tasks and tasks with no due date aren't plotted here — they still live on the board.</p>
+      <div class="chart-wrap">
+        <svg id="chart-svg" viewBox="0 0 560 560"></svg>
+      </div>
+      <div class="chart-legend">
+        <span><i style="background:var(--q1)"></i>Do now</span>
+        <span><i style="background:var(--q2)"></i>Plan</span>
+        <span><i style="background:var(--q3)"></i>Delegate</span>
+        <span><i style="background:var(--q4)"></i>Drop</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>Data lives only in this browser tab · refresh resets to empty</footer>
+</div>
+
+<script>
+  const QUAD_NAMES = { q1: "Do now", q2: "Plan", q3: "Delegate", q4: "Drop" };
+  const QUAD_COLORS = { q1: "#E0665D", q2: "#5FA6AC", q3: "#D9A857", q4: "#9CA0A5" };
+  const QUAD_SOFT   = { q1: "#3A2523", q2: "#1E3234", q3: "#3A3122", q4: "#2A2C2F" };
+
+  // Default urgency/importance anchors per quadrant (with slight jitter on creation)
+  const QUAD_DEFAULTS = {
+    q1: { urgency: 8, importance: 8 },
+    q2: { urgency: 3, importance: 8 },
+    q3: { urgency: 8, importance: 3 },
+    q4: { urgency: 3, importance: 3 }
+  };
+
+  function cryptoId(){ return Math.random().toString(36).slice(2, 10); }
+  function jitter(v){ return Math.max(0, Math.min(10, +(v + (Math.random()*1.6 - 0.8)).toFixed(1))); }
+  function clamp(v){ return Math.max(0, Math.min(10, v)); }
+  function quadFromValues(u, i){
+    if(u >= 5 && i >= 5) return 'q1';
+    if(u < 5 && i >= 5) return 'q2';
+    if(u >= 5 && i < 5) return 'q3';
+    return 'q4';
+  }
+
+  function seedTask(text, quad){
+    const d = QUAD_DEFAULTS[quad];
+    return { id: cryptoId(), text, urgency: jitter(d.urgency), importance: jitter(d.importance), source: 'local' };
+  }
+
+  // Starts empty — no template/demo tasks. Populate via the add-task forms or a Todoist sync.
+  let state = {
+    q1: [],
+    q2: [],
+    q3: [],
+    q4: []
+  };
+
+  function findTask(id){
+    for(const q of Object.keys(state)){
+      const t = state[q].find(t => t.id === id);
+      if(t) return { task: t, quad: q };
+    }
+    return null;
+  }
+
+  function render(){
+    renderBoard();
+    renderChart();
+    updateStats();
+  }
+
+  function priorityLabel(p){
+    return { 4: 'P1', 3: 'P2', 2: 'P3', 1: 'P4' }[p] || '';
+  }
+
+  function renderBoard(){
+    Object.keys(state).forEach(q => {
+      const list = document.getElementById('list-' + q);
+      list.innerHTML = '';
+      if(state[q].length === 0){
+        const hint = document.createElement('div');
+        hint.className = 'empty-hint';
+        hint.textContent = 'Nothing here — drag a card in, or add one below.';
+        list.appendChild(hint);
+      }
+      state[q].forEach(task => list.appendChild(buildCard(task, q)));
+    });
+  }
+
+  function buildCard(task, quad){
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.draggable = true;
+    card.dataset.id = task.id;
+    card.dataset.quad = quad;
+
+    card.addEventListener('dragstart', e => {
+      card.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', JSON.stringify({ id: task.id, from: quad }));
+    });
+    card.addEventListener('dragend', () => card.classList.remove('dragging'));
+
+    const textWrap = document.createElement('span');
+    textWrap.className = 'card-text';
+    const textEl = document.createElement('span');
+    textEl.textContent = task.text;
+    const meta = document.createElement('span');
+    meta.className = 'card-meta';
+
+    if(task.source === 'todoist'){
+      const bits = [];
+      if(task.priority) bits.push(priorityLabel(task.priority));
+      bits.push(task.dueDate ? 'due ' + task.dueDate : 'no due date');
+      if(task.excludeFromChart) bits.push('not charted');
+      meta.textContent = bits.join(' · ');
+    } else {
+      meta.textContent = `U ${task.urgency.toFixed(1)} · I ${task.importance.toFixed(1)}`;
+    }
+
+    textWrap.appendChild(textEl);
+    textWrap.appendChild(meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Move task to another quadrant');
+    Object.keys(QUAD_NAMES).forEach(q => {
+      const opt = document.createElement('option');
+      opt.value = q;
+      opt.textContent = q === quad ? '— ' + QUAD_NAMES[q] : '→ ' + QUAD_NAMES[q];
+      if(q === quad) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.addEventListener('change', () => moveToQuad(task.id, select.value));
+
+    const delBtn = document.createElement('button');
+    delBtn.innerHTML = '&times;';
+    delBtn.setAttribute('aria-label', 'Delete task');
+    delBtn.addEventListener('click', () => {
+      state[quad] = state[quad].filter(t => t.id !== task.id);
+      render();
+    });
+
+    actions.appendChild(select);
+    actions.appendChild(delBtn);
+    card.appendChild(textWrap);
+    card.appendChild(actions);
+    return card;
+  }
+
+  // Manual move (drag on board, or select dropdown): reassign to quad's anchor point.
+  // A manual placement gives the task real coordinates again, so it re-enters the chart
+  // even if it started out excluded (e.g. a P4 or no-due-date Todoist import).
+  function moveToQuad(id, to){
+    const found = findTask(id);
+    if(!found || found.quad === to) return;
+    const { task, quad: from } = found;
+    state[from] = state[from].filter(t => t.id !== id);
+    const d = QUAD_DEFAULTS[to];
+    task.urgency = jitter(d.urgency);
+    task.importance = jitter(d.importance);
+    task.excludeFromChart = false;
+    state[to].push(task);
+    render();
+  }
+
+  // Chart-driven move: reassign quad membership based on raw values, no jitter
+  function updateFromChart(id, urgency, importance){
+    const found = findTask(id);
+    if(!found) return;
+    const { task } = found;
+    task.urgency = urgency;
+    task.importance = importance;
+    task.excludeFromChart = false;
+    const targetQuad = quadFromValues(urgency, importance);
+    const currentQuad = findTask(id).quad;
+    if(targetQuad !== currentQuad){
+      state[currentQuad] = state[currentQuad].filter(t => t.id !== id);
+      state[targetQuad].push(task);
+    }
+    render();
+  }
+
+  function updateStats(){
+    const total = Object.values(state).reduce((sum, arr) => sum + arr.length, 0);
+    document.getElementById('stats').innerHTML =
+      `<b>${total}</b> total &nbsp;·&nbsp; <b>${state.q1.length}</b> urgent &amp; important`;
+  }
+
+  // ===== Board drag & drop targets =====
+  document.querySelectorAll('.quad').forEach(quad => {
+    quad.addEventListener('dragover', e => { e.preventDefault(); quad.classList.add('dragover'); });
+    quad.addEventListener('dragleave', () => quad.classList.remove('dragover'));
+    quad.addEventListener('drop', e => {
+      e.preventDefault();
+      quad.classList.remove('dragover');
+      const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+      moveToQuad(data.id, quad.dataset.quad);
+    });
+  });
+
+  // ===== Add-task forms =====
+  document.querySelectorAll('.add-row').forEach(form => {
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const input = form.querySelector('input');
+      const val = input.value.trim();
+      if(!val) return;
+      state[form.dataset.quad].push(seedTask(val, form.dataset.quad));
+      input.value = '';
+      render();
+    });
+  });
+
+  // ===== Todoist sync =====
+  // Todoist priority in the API: 4 = highest (P1 in the app), 1 = normal/default (P4 in the app).
+  //
+  // Eisenhower mapping:
+  //  - Importance (Y axis): P1 = top (10), P2 = middle (5.5), P3 = bottom (1).
+  //    P4 (priority 1) tasks are excluded from the chart entirely — they still land
+  //    on the board (treated as "not important" for quadrant purposes) but aren't plotted.
+  //  - Urgency (X axis): overdue = top immediacy / rightmost (10). Due today sits one
+  //    immediacy rank below overdue (8.5). From there it scales down smoothly to
+  //    due-in-3-weeks, which is the lowest immediacy / leftmost point (1). Anything due
+  //    further out than 3 weeks is floored at that same leftmost value.
+  //    Tasks with no due date are excluded from the chart entirely — they still land on
+  //    the board (treated as "not urgent" for quadrant purposes) but aren't plotted.
+  const TODOIST_PRIORITY_TO_IMPORTANCE = { 4: 10, 3: 5.5, 2: 1 }; // P1 · P2 · P3 — P4 handled separately
+
+  // Todoist filter query (their own filter syntax) — catches anything high-priority
+  // or due very soon/overdue, so these are fetched (and surfaced) first.
+  const TODOIST_PRIORITY_FILTER = 'p1 | p2 | overdue | (due before: +2 days)';
+
+  // Returns a 1–10 urgency score, or null if there's no usable due date.
+  function urgencyFromDueDate(dueString){
+    if(!dueString) return null;
+    const due = new Date(dueString);
+    if(isNaN(due)) return null;
+    const now = new Date();
+    const msPerDay = 86400000;
+    due.setHours(23,59,59,999);
+    const daysUntil = (due - now) / msPerDay;
+    if(daysUntil < 0) return 10;                        // overdue → top immediacy / rightmost
+    const cappedDays = Math.min(daysUntil, 21);          // floor immediacy at the 3-week mark
+    return +(8.5 - (cappedDays / 21) * 7.5).toFixed(2);  // due today → 8.5 (one rank below overdue), 3wk+ → 1
+  }
+
+  async function fetchTodoistTasks(token, filter){
+    const url = filter
+      ? `https://api.todoist.com/api/v1/tasks?filter=${encodeURIComponent(filter)}`
+      : 'https://api.todoist.com/api/v1/tasks';
+    const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+    if(!res.ok){
+      throw new Error(res.status === 401 || res.status === 403
+        ? 'Todoist rejected that token — double check it and try again.'
+        : `Todoist returned an error (${res.status}).`);
+    }
+    const payload = await res.json();
+    // v1 wraps results in an object: { results: [...], next_cursor: ... }
+    return Array.isArray(payload) ? payload : (payload.results || []);
+  }
+
+  async function syncTodoist(){
+    const tokenInput = document.getElementById('todoist-token');
+    const status = document.getElementById('todoist-status');
+    const btn = document.getElementById('todoist-sync');
+    const token = tokenInput.value.trim();
+
+    if(!token){
+      status.textContent = 'Paste your Todoist API token first (Todoist → Settings → Integrations → Developer).';
+      status.className = 'todoist-status error';
+      return;
+    }
+
+    btn.disabled = true;
+    status.textContent = 'Syncing…';
+    status.className = 'todoist-status';
+
+    try{
+      // Fetch the high-priority / near-due tasks first, so they're guaranteed
+      // to be included and land at the top of their quadrant.
+      const priorityTasks = await fetchTodoistTasks(token, TODOIST_PRIORITY_FILTER);
+      const priorityIds = new Set(priorityTasks.map(t => t.id));
+
+      // Then fetch everything else, skipping tasks we already have.
+      const allTasksRaw = await fetchTodoistTasks(token, null);
+      const restTasks = allTasksRaw.filter(t => !priorityIds.has(t.id));
+
+      // Remove previously-synced Todoist tasks so this is a clean re-sync, not a duplicate append.
+      Object.keys(state).forEach(q => {
+        state[q] = state[q].filter(t => t.source !== 'todoist');
+      });
+
+      function addTask(t, prioritized){
+        const dueDateStr = t.due ? t.due.date : null;
+        const isP4 = t.priority === 1;
+        const hasNoDueDate = !dueDateStr;
+
+        // Fallback values keep quadrant placement sensible even for excluded tasks:
+        // a P4 task is treated as "not important", a dateless task as "not urgent".
+        const importance = isP4 ? 1 : (TODOIST_PRIORITY_TO_IMPORTANCE[t.priority] ?? 1);
+        const rawUrgency = hasNoDueDate ? null : urgencyFromDueDate(dueDateStr);
+        const urgency = rawUrgency === null ? 1 : rawUrgency;
+
+        const quad = quadFromValues(urgency, importance);
+        const entry = {
+          id: 'td-' + t.id,
+          text: t.content,
+          urgency,
+          importance,
+          source: 'todoist',
+          priority: t.priority,
+          dueDate: dueDateStr,
+          excludeFromChart: isP4 || hasNoDueDate
+        };
+        // Priority tasks go to the front of their quadrant's list, rest go to the back.
+        if(prioritized) state[quad].unshift(entry);
+        else state[quad].push(entry);
+      }
+
+      priorityTasks.forEach(t => addTask(t, true));
+      restTasks.forEach(t => addTask(t, false));
+
+      render();
+      const total = priorityTasks.length + restTasks.length;
+      status.textContent = `Synced ${total} task${total === 1 ? '' : 's'} — ${priorityTasks.length} high-priority/near-due surfaced first.`;
+      status.className = 'todoist-status ok';
+    }catch(err){
+      status.textContent = err.message.includes('Failed to fetch')
+        ? 'Could not reach Todoist — this may be a network/CORS restriction in this environment.'
+        : err.message;
+      status.className = 'todoist-status error';
+    }finally{
+      btn.disabled = false;
+    }
+  }
+
+  document.getElementById('todoist-sync').addEventListener('click', syncTodoist);
+
+  // ===== View switcher =====
+  document.querySelectorAll('.view-switch button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.view-switch button').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + btn.dataset.view).classList.add('active');
+      if(btn.dataset.view === 'chart') renderChart();
+    });
+  });
+
+  // ===== Chart =====
+  const CHART_SIZE = 560;
+  const CHART_MARGIN = 50;
+  const PLOT = CHART_SIZE - CHART_MARGIN * 1.4;
+
+  function valueToPixel(urgency, importance){
+    const x = CHART_MARGIN + (urgency / 10) * PLOT;
+    const y = CHART_MARGIN + (1 - importance / 10) * PLOT;
+    return { x, y };
+  }
+  function pixelToValue(px, py){
+    const u = clamp(((px - CHART_MARGIN) / PLOT) * 10);
+    const i = clamp((1 - (py - CHART_MARGIN) / PLOT) * 10);
+    return { u: +u.toFixed(1), i: +i.toFixed(1) };
+  }
+
+  function renderChart(){
+    const svg = document.getElementById('chart-svg');
+    svg.innerHTML = '';
+    svg.setAttribute('viewBox', `0 0 ${CHART_SIZE} ${CHART_SIZE}`);
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const half = PLOT / 2;
+    const mid = CHART_MARGIN + half;
+
+    // Quadrant background tints
+    const quads = [
+      { x: CHART_MARGIN, y: CHART_MARGIN, fill: QUAD_SOFT.q2 },              // top-left: not urgent, important
+      { x: mid, y: CHART_MARGIN, fill: QUAD_SOFT.q1 },                        // top-right: urgent, important
+      { x: CHART_MARGIN, y: mid, fill: QUAD_SOFT.q4 },                        // bottom-left: not urgent, not important
+      { x: mid, y: mid, fill: QUAD_SOFT.q3 }                                  // bottom-right: urgent, not important
+    ];
+    quads.forEach(q => {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', q.x); r.setAttribute('y', q.y);
+      r.setAttribute('width', half); r.setAttribute('height', half);
+      r.setAttribute('fill', q.fill);
+      svg.appendChild(r);
+    });
+
+    // Gridlines every 2 units
+    for(let v = 0; v <= 10; v += 2){
+      const gx = CHART_MARGIN + (v/10)*PLOT;
+      const gy = CHART_MARGIN + (1 - v/10)*PLOT;
+      const vline = document.createElementNS(ns, 'line');
+      vline.setAttribute('x1', gx); vline.setAttribute('x2', gx);
+      vline.setAttribute('y1', CHART_MARGIN); vline.setAttribute('y2', CHART_MARGIN + PLOT);
+      vline.setAttribute('stroke', v === 5 ? '#6B7076' : '#3A3E43');
+      vline.setAttribute('stroke-width', v === 5 ? 1.4 : 1);
+      svg.appendChild(vline);
+
+      const hline = document.createElementNS(ns, 'line');
+      hline.setAttribute('x1', CHART_MARGIN); hline.setAttribute('x2', CHART_MARGIN + PLOT);
+      hline.setAttribute('y1', gy); hline.setAttribute('y2', gy);
+      hline.setAttribute('stroke', v === 5 ? '#6B7076' : '#3A3E43');
+      hline.setAttribute('stroke-width', v === 5 ? 1.4 : 1);
+      svg.appendChild(hline);
+
+      const tick = document.createElementNS(ns, 'text');
+      tick.setAttribute('x', gx);
+      tick.setAttribute('y', CHART_MARGIN + PLOT + 16);
+      tick.setAttribute('text-anchor', 'middle');
+      tick.setAttribute('class', 'axis-tick');
+      tick.textContent = v;
+      svg.appendChild(tick);
+
+      const tickY = document.createElementNS(ns, 'text');
+      tickY.setAttribute('x', CHART_MARGIN - 10);
+      tickY.setAttribute('y', gy + 3);
+      tickY.setAttribute('text-anchor', 'end');
+      tickY.setAttribute('class', 'axis-tick');
+      tickY.textContent = v;
+      svg.appendChild(tickY);
+    }
+
+    // Border
+    const border = document.createElementNS(ns, 'rect');
+    border.setAttribute('x', CHART_MARGIN); border.setAttribute('y', CHART_MARGIN);
+    border.setAttribute('width', PLOT); border.setAttribute('height', PLOT);
+    border.setAttribute('fill', 'none');
+    border.setAttribute('stroke', '#54595E');
+    border.setAttribute('stroke-width', 1.4);
+    svg.appendChild(border);
+
+    // Axis titles
+    const xTitle = document.createElementNS(ns, 'text');
+    xTitle.setAttribute('x', CHART_MARGIN + PLOT/2);
+    xTitle.setAttribute('y', CHART_SIZE - 4);
+    xTitle.setAttribute('text-anchor', 'middle');
+    xTitle.setAttribute('class', 'axis-title');
+    xTitle.textContent = 'Urgency →';
+    svg.appendChild(xTitle);
+
+    const yTitle = document.createElementNS(ns, 'text');
+    yTitle.setAttribute('x', 0);
+    yTitle.setAttribute('y', 0);
+    yTitle.setAttribute('text-anchor', 'middle');
+    yTitle.setAttribute('class', 'axis-title');
+    yTitle.textContent = 'Importance →';
+    yTitle.setAttribute('transform', `translate(16, ${CHART_MARGIN + PLOT/2}) rotate(-90)`);
+    svg.appendChild(yTitle);
+
+    // Task nodes — P4 tasks and tasks with no due date are excluded from the chart.
+    const allTasks = [];
+    Object.keys(state).forEach(q => state[q].forEach(t => {
+      if(!t.excludeFromChart) allTasks.push({ ...t, quad: q });
+    }));
+
+    allTasks.forEach(task => {
+      const { x, y } = valueToPixel(task.urgency, task.importance);
+      const quad = quadFromValues(task.urgency, task.importance);
+
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', 'chart-node');
+      g.dataset.id = task.id;
+
+      const circle = document.createElementNS(ns, 'circle');
+      circle.setAttribute('cx', x);
+      circle.setAttribute('cy', y);
+      circle.setAttribute('r', 7);
+      circle.setAttribute('fill', QUAD_COLORS[quad]);
+      g.appendChild(circle);
+
+      const fo = document.createElementNS(ns, 'foreignObject');
+      fo.setAttribute('x', x + 10);
+      fo.setAttribute('y', y - 10);
+      fo.setAttribute('width', 150);
+      fo.setAttribute('height', 22);
+      const label = document.createElement('div');
+      label.className = 'chart-label';
+      label.textContent = task.text;
+      fo.appendChild(label);
+      g.appendChild(fo);
+
+      svg.appendChild(g);
+      attachDrag(g, svg, task.id);
+    });
+  }
+
+  function attachDrag(node, svg, id){
+    node.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      node.classList.add('dragging');
+      node.setPointerCapture(e.pointerId);
+
+      const move = ev => {
+        const rect = svg.getBoundingClientRect();
+        const scaleX = CHART_SIZE / rect.width;
+        const scaleY = CHART_SIZE / rect.height;
+        const px = (ev.clientX - rect.left) * scaleX;
+        const py = (ev.clientY - rect.top) * scaleY;
+        const { u, i } = pixelToValue(px, py);
+        const circle = node.querySelector('circle');
+        const { x, y } = valueToPixel(u, i);
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+        const fo = node.querySelector('foreignObject');
+        fo.setAttribute('x', x + 10);
+        fo.setAttribute('y', y - 10);
+        node._pendingU = u;
+        node._pendingI = i;
+      };
+
+      const up = () => {
+        node.classList.remove('dragging');
+        node.removeEventListener('pointermove', move);
+        node.removeEventListener('pointerup', up);
+        if(node._pendingU !== undefined){
+          updateFromChart(id, node._pendingU, node._pendingI);
+        }
+      };
+
+      node.addEventListener('pointermove', move);
+      node.addEventListener('pointerup', up);
+    });
+  }
+
+  render();
+</script>
+
+</body>
+</html>

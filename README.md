@@ -20,12 +20,14 @@ Please star this repository! ⭐
 | 6 | **X Search** | Build X searches by keyword, account, content type and engagement |
 | 7 | **Pulse** | Stock watchlist with target prices, TradingView charts and links to filings and statistics |
 | 8 | **RSS** | Feed reader with categories, search, feed management and OPML import/export |
+| 9 | **Countdowns** | Your own countdowns to dates and times |
+| 0 | **To-do** | E. Matrix priority board and chart, with optional Todoist sync |
 
 ## Keyboard shortcuts
 
 | Keys | Action |
 | --- | --- |
-| `1`–`8` | Jump to a channel |
+| `1`–`9`, `0` | Jump to a channel |
 | `↑` / `↓` | Previous or next channel |
 | `Page Up` / `Page Down` | Previous or next channel, even while typing |
 | `?` | Show the shortcuts panel |
@@ -36,7 +38,7 @@ Open the gear menu to pick a preset colour scheme (including Rainbow) or create 
 
 ## Your data
 
-There is no account. Your theme, sidebar state, bookmark view, Advanced search engine and history, and RSS subscriptions are saved in your browser's `localStorage`. They do not sync between devices, and clearing site data removes them. Use OPML export to back up your feeds.
+There is no account. Your theme, sidebar state, bookmark view, Advanced search engine and history, RSS subscriptions and countdowns are saved in your browser's `localStorage`. They do not sync between devices, and clearing site data removes them. Use OPML export to back up your feeds.
 
 ## External services
 
@@ -60,6 +62,9 @@ SearchHub/
     ├── xsearch.html
     ├── pulse.html
     ├── RSS.html
+    ├── countdowns.html
+    ├── todo.html           # Frames ematrix.html
+    ├── ematrix.html
     ├── rss.js              # Feed list and reader logic
     └── category-colors.js  # Shared category palette
 ```

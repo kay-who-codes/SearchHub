@@ -1,81 +1,82 @@
 # 🔎 SearchHub
 
-A clean, dark-themed browser homepage for fast searching and organised bookmark access.
+A browser-based start page that puts your bookmarks, search tools, market watchlist and RSS feeds in one place.
 
 [![App Image](Non-App/App%20Image.png)](https://kay-who-codes.github.io/Universal-Search/)
 
----
+**Live app:** https://kay-who-codes.github.io/SearchHub/
 
-## 📖 Overview
+## Channels
 
-Universal Search is a single-file browser homepage that puts two things front and centre: your bookmarks and a multi-platform search bar. It's designed to replace your browser's default new tab page with something faster, more personal, and better organised.
+| Key | Channel | What it does |
+| --- | --- | --- |
+| 1 | **Bookmarks** | Searchable bookmark cards across six pages (Everyday, Secondary, App Dev, Gaming, Socialise, Creative), with a compact view |
+| 2 | **Search** | Send one query to your chosen platform: search engines, gaming, research, legal, social, shopping and more |
+| 3 | **Advanced** | Build searches with operators and filters, choose an engine, preview the URL and revisit recent searches |
+| 4 | **SubSearch** | Ready-made saved searches, with a filter box |
+| 5 | **LexSearch** | Advanced search for BAILII case law and legislation.gov.uk |
+| 6 | **X Search** | Build X searches by keyword, account, content type and engagement |
+| 7 | **Pulse** | Stock watchlist with target prices, TradingView charts and links to filings and statistics |
+| 8 | **RSS** | Feed reader with categories, search, feed management and OPML import/export |
 
----
+## Keyboard shortcuts
 
-## ✨ Features
+| Keys | Action |
+| --- | --- |
+| `1`–`8` | Jump to a channel |
+| `↑` / `↓` | Previous or next channel |
+| `Page Up` / `Page Down` | Previous or next channel, even while typing |
+| `?` | Show the shortcuts panel |
 
-### 🔖 Bookmarks
-- Bookmarks organised into colour-coded categories (Entertainment, Productivity, Shopping, etc.)
-- Instant search/filter to find any bookmark by name or tag
-- **Compact / Comfortable view toggle** — switch between a dense grid and a spacious layout, with your preference saved across sessions
+## Themes
 
-### 🔍 Search
-- One-click search across 25+ platforms including Google, YouTube, Reddit, GitHub, Spotify, Amazon, IMDb, and more
-- Type a query and click any platform card to search it directly
-- Click a platform card with **no query** to open that site's homepage instead
-- Press **Enter** to default-search with Google
+Open the gear menu to pick a preset colour scheme (including Rainbow) or create a custom one. The sidebar can also be collapsed.
 
-### 🎨 Design
-- Dark theme throughout
-- Smooth tab switching between Bookmarks and Search views
-- Fully responsive — works on desktop and mobile
+## Your data
 
----
+There is no account. Your theme, sidebar state, bookmark view, Advanced search engine and history, and RSS subscriptions are saved in your browser's `localStorage`. They do not sync between devices, and clearing site data removes them. Use OPML export to back up your feeds.
 
-## 🛠️ Customisation
+## External services
 
-Everything is configured via two plain JavaScript arrays at the top of the `<script>` block — no build tools or dependencies required.
+- **Pulse** gets market data through a Cloudflare Worker. You can instead enter your own [Finnhub](https://finnhub.io) API key, which is not saved and has to be re-entered after a reload.
+- **Charts** are [TradingView](https://www.tradingview.com) widgets.
+- **RSS** feeds are loaded through [rss2json](https://rss2json.com), so its limits and availability apply.
+- Fonts, icons and the shared header load from third-party CDNs.
 
-### Adding a search engine
-```js
-{
-    name: "My Site",
-    icon: "fas fa-star",         // any Font Awesome icon class
-    url: "https://mysite.com/search?q=",
-    home: "https://mysite.com/",
-    color: "#ff0000"
-}
+## Project structure
+
+```
+SearchHub/
+├── index.html              # App shell: navigation, themes, shortcuts
+├── AppFiles/               # Icons and logos
+└── Pages/
+    ├── bookmarks.html
+    ├── search.html
+    ├── advanced.html
+    ├── subsearch.html
+    ├── lexsearch.html
+    ├── xsearch.html
+    ├── pulse.html
+    ├── RSS.html
+    ├── rss.js              # Feed list and reader logic
+    └── category-colors.js  # Shared category palette
 ```
 
-### Adding a bookmark
-```js
-{
-    name: "🌟 My Bookmark",
-    url: "https://example.com",
-    category: "My Category",
-    tags: ["tag1", "tag2"]
-}
+## Running locally
+
+There is no build step. Pages are loaded with `fetch`, so serve the folder rather than opening `index.html` directly:
+
+```bash
+git clone https://github.com/kay-who-codes/SearchHub.git
+cd SearchHub
+python -m http.server 8000
 ```
 
-### Adding a bookmark category colour
-```js
-const categoryColors = {
-    "My Category": "#ff9900"
-}
-```
+Then open http://localhost:8000.
 
----
+## Customising
 
-## 🚀 Usage
-
-No installation needed. Just open `index.html` in any browser. To use it as your browser's homepage, point your browser's homepage setting to the local file path or hosted URL.
-
----
-
-## 🧰 Tech Stack
-
-| Technology | Usage |
-|---|---|
-| HTML / CSS / JS | Everything — single self-contained file |
-| [Font Awesome 6](https://fontawesome.com/) | Icons (loaded via CDN) |
-| localStorage | Remembers compact/comfortable view preference |
+- **Add a channel:** create an HTML fragment in `Pages/` and add an entry to the `PAGES` array in `index.html`.
+- **Edit bookmarks:** change the bookmark data in `Pages/bookmarks.html`.
+- **Change default feeds:** edit the list in `Pages/rss.js`, or use **Manage feeds** for changes in your own browser only.
+- **Change category colours:** edit `Pages/category-colors.js`.

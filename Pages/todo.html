@@ -38,6 +38,26 @@
     const script = document.createElement('script');
     script.textContent = `(() => {\n${code}\n})();`;
     root.appendChild(script);
+
+    // Remember the Todoist token in this browser. Clearing the box forgets it.
+    const KEY = 'searchhub-todoist-token';
+    const input = document.getElementById('todoist-token');
+    const status = document.getElementById('todoist-status');
+    status.textContent = 'Your token is saved in this browser and sent only to Todoist. Clear the box to forget it.';
+    try {
+      input.value = localStorage.getItem(KEY) || '';
+      input.addEventListener('input', () => {
+        const token = input.value.trim();
+        try {
+          if (token) localStorage.setItem(KEY, token);
+          else localStorage.removeItem(KEY);
+        } catch (err) {
+          status.textContent = 'This browser would not save the token.';
+        }
+      });
+    } catch (err) {
+      status.textContent = 'This browser blocks storage, so the token will not be remembered.';
+    }
   } catch (err) {
     root.textContent = `Couldn't load To-do (${err.message}). Check that Pages/ematrix.html exists.`;
   }

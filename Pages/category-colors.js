@@ -15,5 +15,8 @@ window.searchHubCategoryColors = Object.freeze({
     "UK Legal Resources":  "#748ffc",
     "Creative":            "#f783ac",
     "Language Learning":   "#63e6be",
-    "Travel":              "#FF55D4"
+    "Travel":              "#FF55D4",
+    "General":             "#b0bec5",
+    "Learning":            "#ffe14d",
+    "AI":                  "#00e5ff"
 });

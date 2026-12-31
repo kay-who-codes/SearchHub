@@ -402,7 +402,7 @@
     </div>
     <div class="bookmarks-toolbar-buttons">
         <div class="page-toggle-wrapper">
-            <button class="page-toggle-btn" id="page-toggle" title="Switch bookmark page">
+            <button class="page-toggle-btn" id="page-toggle" title="Switch bookmark page (click or scroll)">
                 <span id="page-toggle-label">🥇</span>
             </button>
             <div class="page-toggle-menu hidden" id="page-toggle-menu">
@@ -882,6 +882,19 @@ function getVisibleLimit() {
             }
         }
     });
+
+    // Scrolling over the page toggle button cycles through pages (down = next, up = previous)
+    let lastWheelSwitch = 0;
+    pageToggle.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || !e.deltaY) return; // leave pinch / Ctrl+scroll zoom alone
+        e.preventDefault(); // stop the page itself from scrolling
+        const now = Date.now();
+        if (now - lastWheelSwitch < 200) return; // one step at a time, even on trackpads
+        lastWheelSwitch = now;
+        const pages = Object.keys(PAGE_DATA);
+        const step = e.deltaY > 0 ? 1 : -1;
+        setPage(pages[(pages.indexOf(currentPage) + step + pages.length) % pages.length]);
+    }, { passive: false });
 
     pageToggle.addEventListener('click', (e) => {
         e.stopPropagation();

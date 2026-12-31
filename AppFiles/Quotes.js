@@ -1,5 +1,23 @@
 const QUOTES = [
-    // ── Wisdom & Philosophy ─────────────────────────
+    // ── Wisdom & Philosophy ──────────────────────────────────────────
+    "The only true wisdom is in knowing you know nothing. — Socrates",
+    "The unexamined life is not worth living. — Socrates",
+    "I know that I am intelligent, because I know that I know nothing. — Socrates",
+    "We are what we repeatedly do. Excellence, then, is not an act, but a habit. — Aristotle",
+    "It is the mark of an educated mind to be able to entertain a thought without accepting it. — Aristotle",
+    "Knowing yourself is the beginning of all wisdom. — Aristotle",
+    "The happiness of your life depends upon the quality of your thoughts. — Marcus Aurelius",
+    "You have power over your mind — not outside events. Realize this, and you will find strength. — Marcus Aurelius",
+    "Waste no more time arguing about what a good man should be. Be one. — Marcus Aurelius",
+    "Man is condemned to be free; because once thrown into the world, he is responsible for everything he does. — Jean-Paul Sartre",
+    "He who has a why to live can bear almost any how. — Friedrich Nietzsche",
+    "That which does not kill us makes us stronger. — Friedrich Nietzsche",
+    "In the middle of difficulty lies opportunity. — Albert Einstein",
+    "Not everything that can be counted counts, and not everything that counts can be counted. — William Bruce Cameron",
+    "The only way to deal with an unfree world is to become so absolutely free that your very existence is an act of rebellion. — Albert Camus",
+    "In the depth of winter, I finally learned that within me there lay an invincible summer. — Albert Camus",
+
+    // ── Stoic Wisdom & Philosophy (Expanded) ─────────────────────────
     "If thou art pained by any external thing, it is not this thing that disturbs thee, but thy own judgment about it. And it is in thy power to wipe out this judgment now. — Marcus Aurelius",
     "Don't explain your philosophy. Embody it. — Epictetus",
     "First say to yourself what you would be; and then do what you have to do. — Epictetus",
